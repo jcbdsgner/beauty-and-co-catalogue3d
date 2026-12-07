@@ -338,7 +338,7 @@ const GAMMES=[
   {name:'Venus Curly',k:'curly',p:[['Flip over wig'],['Perruque bandeau'],['Closure wig']]}];
 const EXTW=[],ALC=[];
 /* B17: links — replace the URL, nothing else to touch (the welcome voice was removed in v27: silent guidance) */
-const LINKS={giftcard:'https://beauty-and-co-giftcard.vercel.app',rdv:'https://rdv.beautyandcoldn.com/'};LINKS.sleepy=LINKS.rdv;let spaDark=0,HEMI=null,DIML=null;   /* v42: the Sleepy Services page (the booking site until its own link is given) */
+const LINKS={giftcard:'https://giftcard.beautyandcoldn.com/',rdv:'https://rdv.beautyandcoldn.com/'};LINKS.sleepy=LINKS.rdv;let spaDark=0,HEMI=null,DIML=null;   /* v42: the Sleepy Services page (the booking site until its own link is given) */
 /* ---- B11 B12 B13 B14: everything the client will want to change sits in these tables ---- */
 /* categories, in the client's order (« clips, ponytail, wigs, bundles ») */
 const CATS=['Clips','Ponytail','Wigs','Bundles'],catOf=n=>/ponytail/i.test(n)?'Ponytail':/clips/i.test(n)?'Clips':/bundle/i.test(n)?'Bundles':'Wigs';
