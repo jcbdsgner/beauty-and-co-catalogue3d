@@ -362,20 +362,20 @@ const NAILS=[
    (finish, colour, decor, shape, length). The five plinths keep only colour and size, at the bottom of the screen */
 const ATZ=-7.1,ATW={name:'Atelier',f:'simple',side:1,z:ATZ,atelier:true,wing:'nails'};
 /* one alcove per range, with every product of the range (Canva « Catalogue Produits Beauty & Co ») ; *-v9.webp = photos of the email v9 (7 déc.), the old files are kept */
+/* 7 déc. (user): the hair offer. Venus Curly, bundles and headband wigs are gone; tape-ins are new. Order = the user's list */
 const GAMMES=[
-  {name:'Salma Straight',k:'straight',p:[['Ready-made ponytail','salma-ponytail.jpg'],['Clips ins','salma-clips.jpg'],['Bundles','salma-bundle-v9.webp'],['U-part wig'],['Flip over wig'],['Perruque bandeau'],['Closure wig','salma-closure-v9.webp']]},
-  {name:'Nefertiti Kinky Straight',k:'kinky',p:[['Ready-made ponytail','nefertiti-ponytail.jpg'],['Clips ins','nefertiti-clips-v9.webp'],['Bundles','nefertiti-raw-v9.webp'],['U-part wig'],['Perruque bandeau'],['Closure wig']]},
-  {name:'Beccy Wave',k:'wave',p:[['Ready-made ponytail','beccy-ponytail-v9.webp'],['Bundles','beccy-bundle-v9.webp'],['U-part wig','beccy-upart-v9.webp'],['Flip over wig'],['Perruque bandeau'],['Closure wig']]},
-  {name:'So Deep Wave',k:'deep',p:[['Flip over wig'],['Perruque bandeau'],['Closure wig']]},
-  {name:'Venus Curly',k:'curly',p:[['Flip over wig'],['Perruque bandeau'],['Closure wig']]}];
+  {name:'Salma Straight',k:'straight',p:[['Closure wig','salma-closure-v9.webp'],['Clips ins','salma-clips.jpg'],['U-part wig'],['Tape-ins'],['Flip over wig'],['Ready-made ponytail','salma-ponytail.jpg']]},
+  {name:'Nefertiti Kinky Straight',k:'kinky',p:[['Closure wig'],['Clips ins','nefertiti-clips-v9.webp'],['U-part wig'],['Tape-ins'],['Flip over wig'],['Ready-made ponytail','nefertiti-ponytail.jpg']]},
+  {name:'Beccy Wave',k:'wave',p:[['Closure wig'],['U-part wig','beccy-upart-v9.webp'],['Tape-ins'],['Flip over wig'],['Ready-made ponytail','beccy-ponytail-v9.webp']]},
+  {name:'So Deep Wave',k:'deep',p:[['Closure wig'],['Flip over wig']]}];
 const EXTW=[],ALC=[];
 /* B17: links — replace the URL, nothing else to touch (the welcome voice was removed in v27: silent guidance) */
 const LINKS={giftcard:'https://giftcard.beautyandcoldn.com/',rdv:'https://rdv.beautyandcoldn.com/'};LINKS.sleepy=LINKS.rdv;let spaDark=0,HEMI=null,DIML=null;   /* v42: the Sleepy Services page (the booking site until its own link is given) */
 /* ---- B11 B12 B13 B14: everything the client will want to change sits in these tables ---- */
 /* categories, in the client's order (« clips, ponytail, wigs, bundles ») */
-const CATS=['Clips','Ponytail','Wigs','Bundles'],catOf=n=>/ponytail/i.test(n)?'Ponytail':/clips/i.test(n)?'Clips':/bundle/i.test(n)?'Bundles':'Wigs';
+const CATS=['Clips','Tape-ins','Ponytail','Wigs'],catOf=n=>/ponytail/i.test(n)?'Ponytail':/clips/i.test(n)?'Clips':/tape/i.test(n)?'Tape-ins':'Wigs';
 /* « à partir de » prices in F CFA, for the shortest length; 0 = not known yet (shown as 00 000, see RESUME « À compléter ») */
-const PRICE={Wigs:350000,Clips:250000,Ponytail:0,Bundles:{straight:70000,wave:75000}};
+const PRICE={Wigs:350000,Clips:250000,'Tape-ins':0,Ponytail:0};
 const STEP=5000;   /* + 5 000 F CFA per length step */
 /* lengths in inches, every 2": 12 to 26, except Kinky and Venus/Burmese Curly from 16, So Deep Wave from 20 */
 const LENS=k=>{const a=k==='kinky'||k==='curly'?16:k==='deep'?20:12,o=[];for(let l=a;l<=26;l+=2)o.push(l);return o};
@@ -826,10 +826,11 @@ const photoLoader=new T.TextureLoader();
 const coverFit=(t,ar,target=.8)=>{if(ar<target){t.repeat.set(1,ar/target);t.offset.set(0,(1-ar/target)/2)}else{t.repeat.set(target/ar,1);t.offset.set((1-target/ar)/2,0)}t.needsUpdate=true};
 /* frames without a real photo yet show a studio view of the range's wig (photos/apercu-<range>.jpg) until the real photos arrive */
 /* one studio view per product type (Blender variants of the range's wig: U-part opening, side-part flip over, headband, closure) */
-const APERCU={'U-part wig':'-upart','Flip over wig':'-flip','Perruque bandeau':'-bandeau','Closure wig':''};
-function productTex(gm,file,name){file=file||'apercu-'+gm.k+(APERCU[name]||'')+'.jpg';if(file){const t=photoLoader.load('photos/'+file,t=>coverFit(t,t.image.width/t.image.height));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+const APERCU={'U-part wig':'-upart','Flip over wig':'-flip','Closure wig':''};const NOAPERCU=new Set(['kinky-flip']);   /* no studio view made for these: the name shows until the photo arrives */
+function productTex(gm,file,name){file=file||(name in APERCU&&!NOAPERCU.has(gm.k+APERCU[name])?'apercu-'+gm.k+APERCU[name]+'.jpg':null);if(file){const t=photoLoader.load('photos/'+file,t=>coverFit(t,t.image.width/t.image.height));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
   const[c,g]=cnv(400,500),bg=g.createLinearGradient(0,0,0,500);bg.addColorStop(0,'#efe7dd');bg.addColorStop(1,'#d9cbbb');g.fillStyle=bg;g.fillRect(0,0,400,500);
-  g.globalAlpha=.9;g.drawImage(headCanvas(gm.k),40,30,320,480);g.globalAlpha=1;return tex(c)}
+  /* 7 déc.: no photo and no wig view yet (tape-ins): the product's name, until the photo arrives */
+  g.fillStyle='#8c6a3e';g.textAlign='center';g.textBaseline='middle';g.font='56px Prata, Georgia, serif';g.fillText(name,200,240);g.fillRect(150,290,100,2);return tex(c)}
 function productFrame(gm,p,x,z,ry,sc=1){const w={name:p[0],gm,li:0},g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;S.add(g);if(sc!==1){g.scale.setScalar(sc);g.position.y=1.6*(1-sc)}
   const FW=.62,FH=.78,CY=1.6,t=.04;[[0,FH/2-t/2,FW,t],[0,-FH/2+t/2,FW,t],[-FW/2+t/2,0,t,FH],[FW/2-t/2,0,t,FH]].forEach(([xx,y,ww,hh])=>box(ww,hh,.045,M.bronze,xx,CY+y,.023,g));
   box(FW-2*t,FH-2*t,.01,new T.MeshStandardMaterial({color:0xe9e2d8,roughness:.95,envMapIntensity:.15}),0,CY,.01,g);
@@ -1315,12 +1316,12 @@ function blocked(a,b){tmp.subVectors(b,a);const d=tmp.length();if(d<.01)return f
 function goOut(){if(fading){afterFade(goOut);return}lastInput=time;jump(()=>{focus=null;wing=null;state='outside';moved=false;panes.forEach((p,i)=>{p.visible=true;p.position.x=i?.9:-.9});cam.position.copy(outPos());goal.copy(HC);yaw=yawT=0;pitch=pitchT=.06;ui()})}
 function toHall(){jump(()=>{focus=null;cam.position.copy(HC);goal.copy(HC);yaw=yawT=0;pitch=pitchT=.05;wing=null;state='free';ui()})}
 /* the row of destinations: products of the range when looking at one, otherwise the poses or ranges of the wing */
-const SHORT={'Bundles':'Bundles','Ready-made ponytail':'Ponytail','Clips ins':'Clips','U-part wig':'U-part','Flip over wig':'Flip over','Perruque bandeau':'Bandeau','Closure wig':'Closure','Raw hair':'Raw hair','Nefertiti Kinky Straight':'Nefertiti','Salma Straight':'Salma','Beccy Wave':'Beccy','So Deep Wave':'So Deep','Venus Curly':'Venus'};
+const SHORT={'Tape-ins':'Tape-ins','Bundles':'Bundles','Ready-made ponytail':'Ponytail','Clips ins':'Clips','U-part wig':'U-part','Flip over wig':'Flip over','Perruque bandeau':'Bandeau','Closure wig':'Closure','Raw hair':'Raw hair','Nefertiti Kinky Straight':'Nefertiti','Salma Straight':'Salma','Beccy Wave':'Beccy','So Deep Wave':'So Deep','Venus Curly':'Venus'};
 const ROW=new Map();/* the row lists products in catalogue order, the colours (bust) last; the walk order stays left to right */
 /* B14: the row of destinations. Hair is browsed by category (clips, ponytail, wigs and their types, bundles), then by range;
    inside a range: its products in category order, the colours last. Nails: the five poses. */
 let hcat=null,destKey='';
-const WIGT=['U-part wig','Flip over wig','Perruque bandeau','Closure wig'],WLAB={'U-part wig':'U-part','Flip over wig':'Flip over','Perruque bandeau':'Bandeau','Closure wig':'Closure'};
+const WIGT=['U-part wig','Flip over wig','Closure wig'],WLAB={'U-part wig':'U-part','Flip over wig':'Flip over','Closure wig':'Closure'};
 const rowOf=gm=>ROW.get(gm)||ROW.set(gm,[...PROD.get(gm)].sort((p,q)=>rk(p)-rk(q))).get(gm),rk=x=>x.hair?999:CATS.indexOf(catOf(x.name))*10+x.gm.p.findIndex(p=>p[0]===x.name);
 const prods=f=>EXTW.filter(x=>isProduct(x)&&f(x));
 function destItems(w){
