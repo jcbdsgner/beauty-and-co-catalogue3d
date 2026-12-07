@@ -1121,7 +1121,7 @@ function giftDeco(cd,st){(cd.userData.deco||[]).forEach(o=>cd.remove(o));const L
     const bx=add(new T.Mesh(new T.BoxGeometry(.98,.26,.24),dk));bx.position.set(0,-.3,0);const rb=add(new T.Mesh(new T.BoxGeometry(.09,.265,.245),M.brass));rb.position.set(.3,-.3,0);
     const sh=add(plane(1,.6,rad('rgba(40,24,18,.3)','rgba(40,24,18,0)')));sh.position.set(.04,0,-.05)}
   cd.userData.deco=L}
-let STATION=null,COIFW=null,COIFMR=null,GIFT=null,BAR=null,BARW=null,SAPIN=null;const DRINKS=[];const BILL=[];   /* furniture you cannot walk through: [x0,x1,z0,z1] */
+let STATION=null,PERRST=null,PERRMR=null,COIFW=null,COIFMR=null,GIFT=null,BAR=null,BARW=null,SAPIN=null;const DRINKS=[];const BILL=[];   /* furniture you cannot walk through: [x0,x1,z0,z1] */
 function lightRun(x,z0,z1,y=2.86,step=1.8){const pts=[];const n=Math.max(1,Math.round(Math.abs(z1-z0)/step)),dz=(z1-z0)/n;
   for(let k=0;k<n;k++)for(let i=0;i<9;i++){const t=i/9;pts.push([x,y-.13*(1-(2*t-1)**2),z0+dz*(k+t)])}
   M.bulb=M.bulb||new T.MeshBasicMaterial({color:0xffd59c,toneMapped:false});
@@ -1148,7 +1148,7 @@ function buildDecor(){
     for(let i=0;i<8;i++){const l=new T.Mesh(new T.IcosahedronGeometry(.05,0),new T.MeshStandardMaterial({color:0x4f6b44,roughness:.8,flatShading:true}));l.scale.set(1.4,.5,.8);l.position.set(-.6+(rnd()-.5)*.36,1.36+rnd()*.12,.05+(rnd()-.5)*.3);l.rotation.z=rnd()*3;g.add(l)}
     /* the gift card on a little brass stand */
     /* B17: the gift card, big and turning above the counter; touching it opens the gift card site (LINKS.giftcard) */
-    {const cd=new T.Group();cd.position.set(0,1.42,.2);cd.scale.setScalar(.8);cd.userData.live=true;g.add(cd);GIFT=cd;
+    {const cd=new T.Group();cd.position.set(0,1.42,.2);cd.rotation.y=.42;cd.scale.setScalar(.8);   /* 7 déc. (user): it no longer turns; fixed, turned towards the entrance */cd.userData.live=true;g.add(cd);GIFT=cd;
       const ft=photoLoader.load('deco/carte-cadeau.webp');ft.colorSpace=T.SRGBColorSpace;ft.anisotropy=8;
       const front=new T.MeshBasicMaterial({map:ft,transparent:true,alphaTest:.5,toneMapped:false,side:T.DoubleSide});front.color.setScalar(.97);   /* v40: true colours, the lights no longer wash the card out */
       const card=new T.Mesh(new T.PlaneGeometry(.8,.5),front);card.userData={type:'gift'};cd.add(card);targets.push(card);
@@ -1242,11 +1242,12 @@ function buildDecor(){
     const cu=new T.Mesh(new T.CapsuleGeometry(.045,.2,6,16).rotateZ(Math.PI/2),beige);cu.scale.set(1,.85,1.35);cu.position.set(-.3,.83,.36);g.add(cu);
     BLOCK.push([NX.l,NX.l+.8,ATZ-.75,ATZ+.75])}
   /* --- extensions wing: styling station with a bulb mirror, and a console further down --- */
-  {const g=new T.Group();g.position.set(EX.l,0,-7.6);g.rotation.y=Math.PI/2;S.add(g);STATION=g;
+  /* 7 déc. (user): the same station twice: « Coiffure » at z -7.6, « Perruques » at z -13.1 (in place of the console; its videos will come later) */
+  [-7.6,-13.1].forEach((SZ2,si)=>{const g=new T.Group();g.position.set(EX.l,0,SZ2);g.rotation.y=Math.PI/2;S.add(g);if(si===0)STATION=g;else PERRST=g;
     box(1.1,.05,.4,stoneTop,0,.8,.2,g);[[-.5,.05],[.5,.05],[-.5,.36],[.5,.36]].forEach(([x,z])=>box(.025,.78,.025,M.brass,x,.39,z,g));
     box(.92,1.04,.04,lac,0,1.62,.02,g);const mr=new T.Mesh(new T.PlaneGeometry(.76,.86),M.mirror);mr.position.set(0,1.62,.045);g.add(mr);
     /* v34: the hairstyle videos play in this mirror; touching it (or « Coiffure ») frames it */
-    COIFMR=mr;mr.userData.live=true;g.updateMatrixWorld(true);{const cc=g.localToWorld(V(0,1.62,.045)),nrm=V(0,0,1).transformDirection(g.matrixWorld);
+    mr.userData.live=true;if(si===1)PERRMR=mr;else{COIFMR=mr;g.updateMatrixWorld(true);const cc=g.localToWorld(V(0,1.62,.045)),nrm=V(0,0,1).transformDirection(g.matrixWorld);
       COIFW={name:'Coiffure',coif:true,wing:'ext',g,center:cc.clone(),rt:V(1,0,0).transformDirection(g.matrixWorld),frame:()=>{const tv=Math.tan(T.MathUtils.degToRad(fovFor(cam.aspect,'focus'))/2),th=tv*vAsp(),d=Math.max(.6/tv,.5/th)+.05;return{pos:cc.clone().addScaledVector(nrm,d),look:cc.clone()}}};
       mr.userData={type:'work',w:COIFW,live:true};targets.push(mr)}
     const bu=new T.InstancedMesh(BULB,new T.MeshBasicMaterial({color:0xfff1da,toneMapped:false}),14),o=new T.Object3D();let k=0;
@@ -1255,14 +1256,7 @@ function buildDecor(){
     ['#0b0a0b','#3b2520','#8a5631'].forEach((col,i)=>{const h=new T.Mesh(new T.CylinderGeometry(.03,.03,.3,14),new T.MeshStandardMaterial({color:new T.Color(col).convertSRGBToLinear(),roughness:.5}));h.rotation.z=Math.PI/2;h.position.set(.2,.855,.12+i*.075);g.add(h);box(.03,.064,.064,M.brass,.2,.855,.12+i*.075,g)});
     const ch=new T.Group();ch.position.set(0,0,.85);g.add(ch);box(.52,.12,.5,velvet,0,.55,0,ch);box(.52,.55,.09,velvet,0,.88,.24,ch);[-1,1].forEach(s=>box(.06,.06,.42,velvet,s*.27,.72,0,ch));
     const pole=new T.Mesh(new T.CylinderGeometry(.04,.05,.46,14),M.mirror);pole.position.y=.25;ch.add(pole);const base=new T.Mesh(new T.CylinderGeometry(.27,.27,.03,32),M.mirror);base.position.y=.015;ch.add(base);
-    BLOCK.push([EX.l,EX.l+1.4,-8.25,-6.95])}
-  {const g=new T.Group();g.position.set(EX.l,0,-13.1);g.rotation.y=Math.PI/2;S.add(g);
-    box(1.2,.05,.36,stoneTop,0,.82,.18,g);box(1.14,.1,.32,lac,0,.74,.18,g);[[-.55,.04],[.55,.04],[-.55,.32],[.55,.32]].forEach(([x,z])=>box(.025,.7,.025,M.brass,x,.35,z,g));
-    const vs=new T.Mesh(new T.CylinderGeometry(.08,.11,.34,20),M.terrazzo);vs.position.set(-.35,1.02,.16);g.add(vs);
-    seed=77;for(let i=0;i<9;i++){const st=new T.Mesh(new T.CylinderGeometry(.004,.004,.7,4),new T.MeshStandardMaterial({color:0xd8c3a2,roughness:.9}));st.position.set(-.35+(rnd()-.5)*.1,1.45,.16+(rnd()-.5)*.1);st.rotation.set((rnd()-.5)*.5,0,(rnd()-.5)*.5);g.add(st);
-      const pl=new T.Mesh(new T.ConeGeometry(.045,.22,6),new T.MeshStandardMaterial({color:0xeadbc4,roughness:1}));pl.position.copy(st.position).add(V(st.rotation.z*-.35,.4,st.rotation.x*.35));pl.rotation.copy(st.rotation);pl.rotation.x+=Math.PI;g.add(pl)}
-    giftBox(.26,.18,.2,'#f2c7c2',.25,.845,.16,.2,g);giftBox(.18,.12,.15,'#e6c88c',.28,1.025,.16,-.3,g);
-    BLOCK.push([EX.l,EX.l+.6,-13.8,-12.4])}
+    BLOCK.push([EX.l,EX.l+1.4,SZ2-.65,SZ2+.65])});
   /* B3: pink chevrons on the floor show the way at each arrival (rz=0 points down the corridor, -PI/2 points right) */
   {const[c,g]=cnv(256,256);g.strokeStyle='#e0928c';g.lineWidth=24;g.lineCap='round';g.lineJoin='round';[150,70].forEach((y,i)=>{g.globalAlpha=i?1:.6;g.beginPath();g.moveTo(58,y+70);g.lineTo(128,y);g.lineTo(198,y+70);g.stroke()});
     const mA=new T.MeshBasicMaterial({map:tex(c),transparent:true,opacity:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,toneMapped:false});
@@ -1315,7 +1309,7 @@ function quality(dt){AQ.s+=dt;AQ.n++;if(AQ.s<2)return;const fps=AQ.n/AQ.s;AQ.s=0
   if(AQ.k>2&&fps<40&&AQ.pr>1&&state!=='entering'){AQ.pr=Math.max(1,AQ.pr-.25);R.setPixelRatio(AQ.pr);resize()}}
 
 /* ================= free movement ================= */
-const EYE=1.6,P=(x,z)=>V(x,EYE,z),HC=P(0,4.4),E0=P(0,13.5);   /* v33: you arrive in the middle of the hall, not on the doormat */
+const EYE=1.6,P=(x,z)=>V(x,EYE,z),HC=P(0,6.6),E0=P(0,13.5);   /* 7 déc. (user): you arrive just inside the door (was 4.4), the Bar Beauty on the left and the gift card on the right a short turn away */
 /* from outside, a phone stands further back so both windows show either side of the door */
 const outPos=()=>cam.aspect<.8?P(0,15):E0;
 /* the street door is on the hall axis: one straight walk in, no turn, no re-centring */
@@ -1506,11 +1500,11 @@ function tap(x,y){lastInput=time;if(state==='tour'){tourStop();return}if(state==
   if(u&&u.type==='door'){enterWing(u.wing);return}
   if(u&&u.type==='gift'){openGift();return}
   if(u&&(u.type==='work'||u.type==='alcove')){setFocus(u.w);return}
-  const p=floorAt();if(p){if(!moved){moved=true;ui()}goal.set(p.x,EYE,p.z);ring.position.set(p.x,.012,p.z);ring.material.opacity=.9}}
+  const p=floorAt();if(p){if(!moved){moved=true;ui()}goal.set(p.x,EYE,p.z);ring.position.set(p.x,.012,p.z);aimRing(ring,p);ring.material.opacity=.9}}
 cv.addEventListener('pointerdown',e=>{down={t:performance.now(),lx:e.clientX,ly:e.clientY,m:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{
   if(FINE&&e.pointerType==='mouse'){hovX=-(e.clientX/innerWidth-.5)*.5;hovY=-(e.clientY/innerHeight-.5)*.36}
-  if(!down){if(FINE&&state==='free'){aim(e.clientX,e.clientY);const p=floorAt(),u=p?null:pick();cv.style.cursor=u&&u.type?'pointer':p?'pointer':'grab';SIGN3D.forEach(m=>{m.material.emissiveIntensity=u&&u.wing===m.userData.wing&&u.sign?.42:.18});if(p&&!pick()){hover.position.set(p.x,.011,p.z);hover.visible=true}else hover.visible=false}return}
+  if(!down){if(FINE&&state==='free'){aim(e.clientX,e.clientY);const p=floorAt(),u=p?null:pick();cv.style.cursor=u&&u.type?'pointer':p?'pointer':'grab';SIGN3D.forEach(m=>{m.material.emissiveIntensity=u&&u.wing===m.userData.wing&&u.sign?.42:.18});if(p&&!pick()){hover.position.set(p.x,.011,p.z);aimRing(hover,p);hover.visible=true}else hover.visible=false}return}
   const dx=e.clientX-down.lx,dy=e.clientY-down.ly;down.lx=e.clientX;down.ly=e.clientY;down.m+=Math.abs(dx)+Math.abs(dy);if(down.m<10)return;lastInput=time;hover.visible=false;
   if(state==='tour'){tourStop();return}
   if(state==='focus'){if(down.m>60)exitFocus();else return}
@@ -1536,7 +1530,11 @@ addEventListener('resize',resize);
 const tmp=V(0,0,0),dir=V(0,0,0),pos=V(0,0,0);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),lookDir=d=>[Math.atan2(-d.x,-d.z),Math.atan2(d.y,Math.hypot(d.x,d.z))];
 let ring=null,hover=null;
-function rings(){const mk=o=>{const m=new T.Mesh(new T.RingGeometry(.15,.19,48),new T.MeshBasicMaterial({color:0xf6ead8,transparent:true,opacity:o,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.renderOrder=3;S.add(m);return m};ring=mk(0);hover=mk(.45);hover.visible=false}
+/* 7 déc. (user): the floor ring carries an arrow pointing the way you will walk (aimRing turns it, from the camera to the ring) */
+function rings(){const arw=new T.Shape();arw.moveTo(0,.13);arw.lineTo(.1,.01);arw.lineTo(.045,.01);arw.lineTo(.045,-.11);arw.lineTo(-.045,-.11);arw.lineTo(-.045,.01);arw.lineTo(-.1,.01);arw.closePath();
+  const mk=o=>{const mat=new T.MeshBasicMaterial({color:0xf6ead8,transparent:true,opacity:o,depthWrite:false,toneMapped:false}),g=new T.Group();g.material=mat;
+    [new T.RingGeometry(.15,.19,48),new T.ShapeGeometry(arw)].forEach(geo=>{const m=new T.Mesh(geo,mat);m.rotation.x=-Math.PI/2;m.renderOrder=3;g.add(m)});S.add(g);return g};ring=mk(0);hover=mk(.6);hover.visible=false}
+function aimRing(g,p){const dx=p.x-cam.position.x,dz=p.z-cam.position.z;if(dx*dx+dz*dz>1e-4)g.rotation.y=Math.atan2(-dx,-dz)}
 function update(dt){time+=dt;street(dt);const k=1-Math.exp(-dt*6);let tYaw=0,tPitch=0,rate=5;
   cam.fov+=(fovFor(cam.aspect,isHall()||state==='tour'?'hall':state)-cam.fov)*k;vShift+=((state==='focus'?uiShift:0)-vShift)*k;hShift+=((PANEL&&(state==='free'||state==='focus')?-PW/2:0)-hShift)*k;
   if(vShift>.5||Math.abs(hShift)>.5)cam.setViewOffset(innerWidth,innerHeight,hShift,vShift,innerWidth,innerHeight);else if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.updateProjectionMatrix();spotWant=null;
@@ -1571,7 +1569,7 @@ function update(dt){time+=dt;street(dt);const k=1-Math.exp(-dt*6);let tYaw=0,tPi
     if(spaDark>.001||DIML.dim){DIML.dim=spaDark>.001;DIML.forEach(([l,i])=>l.intensity=i*(1-.95*spaDark))}}
   /* v33: from inside, the door glass is frosted (the street opposite is empty at night); from outside it stays clear so you see in */
   {const m=panes[0]&&panes[0].children[0].material,ins=cam.position.z<7.05;if(m&&m.userData.ins!==ins){m.userData.ins=ins;m.opacity=ins?.82:.12;m.color.set(ins?0xeadfd4:0xa9b8bb);m.roughness=ins?.6:.02;m.envMapIntensity=ins?.3:1.4}}
-  if(GIFT&&!RM){GIFT.rotation.y=Math.sin(time*.6)*.42;GIFT.position.y=1.42+Math.sin(time*1.1)*.02}BILL.forEach(m=>{m.rotation.y=Math.atan2(cam.position.x-m.position.x,cam.position.z-m.position.z)});
+  if(GIFT&&!RM){GIFT.position.y=1.42+Math.sin(time*1.1)*.02}BILL.forEach(m=>{m.rotation.y=Math.atan2(cam.position.x-m.position.x,cam.position.z-m.position.z)});
   tourTick(dt);hintTick();tags3d(dt);exitTick();gateTick();videoFor(state==='focus'&&isProduct(focus.w)&&focus.w.ph?focus.w:null);coifTick();
   /* B8: the busts turn slowly, like the nails, so the wig shows its sides */
   if(!RM)EXTW.forEach((w,i)=>{if(w.hair)w.head.rotation.y=Math.sin(time*.42+i*1.3)*.75});
@@ -1783,7 +1781,7 @@ $('spagate').onclick=()=>{lastInput=time;$('spagate').classList.remove('on');ent
 $('bigexit').onclick=()=>{if(!exitOn||!exitK)return;lastInput=time;const e=EXITS[exitK];exitOn=false;$('bigexit').classList.remove('on');e.go()};
 
 /* ================= boot ================= */
-window.__gal={prod:(g,n)=>{const gm=GAMMES[g];const w=PROD.get(gm).find(x=>x.name===n);setFocus(w);return !!w},vid:()=>vidEl?[vidCur.gm.k,vidCur.name,vidEl.readyState,vidEl.videoWidth,vidEl.currentTime.toFixed(1)]:null,atelier:()=>setFocus(ATW),nail:(fin,i,dec,ti)=>{const w=ATW;w.fin=fin;w.c=NPAL[fin];w.dec=dec||'';w.ti=ti||0;nailLook(w,i,true);ui();return [w.r,w.nail.material.type,w.nm.color.getHexString(),w.deco.visible]},giftStyle:x=>{GIFTSTYLE=x;giftDeco(GIFT,x)},coif:()=>coifV?[coifV.readyState,coifV.error&&coifV.error.code,coifV.videoWidth,COIFMR.material.type]:null,recipe:(i,r)=>applyRecipe(NAILS[i],r,true),finishEnter:()=>{enterT=.999},pose:(x,z,y,p)=>{state='free';focus=null;cam.position.set(x,EYE,z);goal.copy(cam.position);yaw=yawT=y;pitch=pitchT=p;wing=wingAt(cam.position);moved=true;ui()},tour:i=>tourShow(i),closeTour:()=>closeTour(),bar:i=>setFocus(i==null?BARW:DRINKS[i]),get wing(){return wing},items:()=>destItems(state==='focus'?focus.w:null).length,mk:()=>MKS.filter(k=>!NAILS.includes(k.w)&&!k.w.gm).map(k=>{const p=proj(k.at,V(0,0,0));return k.w.name+':'+Math.round(p.x)+','+Math.round(p.y)+(p.back?'B':'')+(k.vis?'':' occ')+(k.el.hidden?' hid':'')}).join(' | '),hall:()=>toHall(),out:()=>goOut(),get state(){return state},get pos(){return cam.position},enter,enterWing,setFocus:i=>setFocus((wing==='ext'?EXTW:NAILS)[i]),alcove:i=>setFocus(ALC[i]),hair:(i,c)=>pickColor(EXTW[i],c),setColor:(i,c)=>setColor(NAILS[i],c),walkTo:(x,z)=>goal.set(x,EYE,z),look:(y,p)=>{yawT=y;pitchT=p}};
+window.__gal={giftRot:()=>GIFT&&+GIFT.rotation.y.toFixed(3),prod:(g,n)=>{const gm=GAMMES[g];const w=PROD.get(gm).find(x=>x.name===n);setFocus(w);return !!w},vid:()=>vidEl?[vidCur.gm.k,vidCur.name,vidEl.readyState,vidEl.videoWidth,vidEl.currentTime.toFixed(1)]:null,atelier:()=>setFocus(ATW),nail:(fin,i,dec,ti)=>{const w=ATW;w.fin=fin;w.c=NPAL[fin];w.dec=dec||'';w.ti=ti||0;nailLook(w,i,true);ui();return [w.r,w.nail.material.type,w.nm.color.getHexString(),w.deco.visible]},giftStyle:x=>{GIFTSTYLE=x;giftDeco(GIFT,x)},coif:()=>coifV?[coifV.readyState,coifV.error&&coifV.error.code,coifV.videoWidth,COIFMR.material.type]:null,recipe:(i,r)=>applyRecipe(NAILS[i],r,true),finishEnter:()=>{enterT=.999},pose:(x,z,y,p)=>{state='free';focus=null;cam.position.set(x,EYE,z);goal.copy(cam.position);yaw=yawT=y;pitch=pitchT=p;wing=wingAt(cam.position);moved=true;ui()},tour:i=>tourShow(i),closeTour:()=>closeTour(),bar:i=>setFocus(i==null?BARW:DRINKS[i]),get wing(){return wing},items:()=>destItems(state==='focus'?focus.w:null).length,mk:()=>MKS.filter(k=>!NAILS.includes(k.w)&&!k.w.gm).map(k=>{const p=proj(k.at,V(0,0,0));return k.w.name+':'+Math.round(p.x)+','+Math.round(p.y)+(p.back?'B':'')+(k.vis?'':' occ')+(k.el.hidden?' hid':'')}).join(' | '),hall:()=>toHall(),out:()=>goOut(),get state(){return state},get pos(){return cam.position},enter,enterWing,setFocus:i=>setFocus((wing==='ext'?EXTW:NAILS)[i]),alcove:i=>setFocus(ALC[i]),hair:(i,c)=>pickColor(EXTW[i],c),setColor:(i,c)=>setColor(NAILS[i],c),walkTo:(x,z)=>goal.set(x,EYE,z),look:(y,p)=>{yawT=y;pitchT=p}};
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);R.render(S,cam)}catch(e){console.error(e);throw e}requestAnimationFrame(loop)}
 const logoP=new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('logo'));i.src='logo.svg'});
