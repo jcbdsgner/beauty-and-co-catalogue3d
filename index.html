@@ -177,6 +177,7 @@ body.panel #navl #exit{position:fixed;top:calc(14px + env(safe-area-inset-top,0p
 #coif .nav{display:flex;gap:10px}
 #gift{font-size:16px;height:44px;padding:0 14px 0 18px;transform-origin:0 0}
 #gift::before,#gift::after{display:none}
+#sleepy{transform-origin:0 0}#sleepy::before,#sleepy::after{display:none}
 /* v29 guidance: a tour in focus (radial vignette), museum signs, the trail, the pulse of the first marker. No plan, no voice. */
 #tour,#hint{position:fixed;inset:0;z-index:6;pointer-events:none}
 #tour[hidden],#hint[hidden]{display:none}
@@ -240,6 +241,7 @@ body.panel #navl #exit{position:fixed;top:calc(14px + env(safe-area-inset-top,0p
   <nav id="dest" aria-label="Aller à" hidden></nav>
 </div>
 <div id="tip" class="ui" hidden></div>
+<button id="sleepy" class="sign" type="button" hidden aria-label="Découvrir les Sleepy Services"><span>Découvrir les Sleepy Services</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 <button id="gift" class="sign" type="button" hidden aria-label="Le cadeau parfait : offrir une carte cadeau (ouvre le site carte cadeau)"><span>Carte cadeau</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 <div id="tour" hidden><div class="vig"></div><div class="spot" hidden></div><div class="box"><div class="card" role="dialog" aria-label="Visite de la galerie" aria-live="polite"><h2></h2><p></p><div class="act"><button type="button" class="free">Sauter</button><button type="button" class="go">Suivant</button></div></div><nav class="parts" aria-label="Les parties de la galerie"></nav></div></div>
 <div id="hint" hidden aria-live="polite"><div class="vig"></div><p></p></div>
@@ -553,7 +555,7 @@ function build(){
    A caramel wooden arch (partition x SPPX) opens on the hammam: hammered white tiles, brown-red ceiling with downlights,
    an L-shaped stone bench with white mattresses, a small wooden window, black shower, brass mirrors, lanterns, bowl and teapot.
    The three boards (deco/spa-N.jpg) stay the way to each treatment; the booking button is LINKS.rdv. */
-const SPAW=[]   /* v42: no boards and no wall video in the spa any more: one button, « Découvrir les Sleepy Services » */,SPALAZY=[];let SPAV=null;   /* v41: the spa's photos and film load only once you are in the Nails corridor */const SPX0=-10.6,SPPX=-7.4,SPZ=-18.6,SP1=-13.8,SPD=-16.2,SPXM=(SPX0+NX.l)/2;
+const SPAW=[]   /* 7 déc.: the four treatments, as boards in the massage room, then the screen of the hammam */,SPALAZY=[];let SPAV=null;   /* v41: the spa's photos and film load only once you are in the Nails corridor */const SPX0=-10.6,SPPX=-7.4,SPZ=-18.6,SP1=-13.8,SPD=-16.2,SPXM=(SPX0+NX.l)/2;
 /* 7 déc.: « Spa » first walks you to the curtain; a big pink « Entrer dans le spa » then plays the film and takes you in */
 const SPADOOR={name:'Spa',wing:'nails',spaGate:true,center:V(NX.l+.3,1.3,SPD),fx:null,frame:()=>({pos:P(NX.r-.35,SPD+1.6),look:V(NX.l,1.25,SPD)})};
 /* lime wash: soft horizontal trowel strokes */
@@ -677,6 +679,26 @@ function buildSpa(){
     [-1.05,-.82].forEach((dz,i)=>{const l=new T.Mesh(new T.CylinderGeometry(.08,.08,.3-.04*i,24,1,false),lan);l.position.set(bx-.05,by+.15-.02*i,zc+dz);S.add(l)});
     const vase=new T.Mesh(new T.CylinderGeometry(.09,.07,.14,24),new T.MeshStandardMaterial({color:0xb79a62,metalness:.9,roughness:.3}));vase.position.set(bx+.05,by+.07,zc-.6);S.add(vase);
 }
+  /* ---- 7 déc. (user): the four treatments as framed photos in the massage room (deco/soin-*.jpg, 4:5).
+     Face and massage over the massage table, waxing on the north wall, hammam on the partition beside the arch that leads to it.
+     MeshBasic: the photos keep their colours in the dark blue light ---- */
+  const FWD=.72,FHD=.87,FT=.035;
+  [['Soin du visage','visage',-6.42,SPZ+.02,0,1.7],['Épilation','epilation',-6.92,SP1-.02,Math.PI,1.62],['Hammam','hammam',SPPX+.08,SP1-.86,Math.PI/2,1.6],['Massage','massage',-5.28,SPZ+.02,0,1.7]].forEach(([n,f,x,z,ry,CY])=>{
+    const w={name:n,wing:'spa',spa:true},g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;S.add(g);
+    [[0,FHD/2-FT/2,FWD,FT],[0,-FHD/2+FT/2,FWD,FT],[-FWD/2+FT/2,0,FT,FHD],[FWD/2-FT/2,0,FT,FHD]].forEach(([xx,y,ww,hh])=>box(ww,hh,.04,OAK,xx,CY+y,.02,g));
+    const pm=new T.MeshBasicMaterial({color:0x2a2622,toneMapped:false});SPALAZY.push(()=>{const tx=photoLoader.load('deco/soin-'+f+'.jpg');tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;pm.map=tx;pm.color.setScalar(.9);pm.needsUpdate=true});
+    const ph=new T.Mesh(new T.PlaneGeometry(FWD-2*FT,FHD-2*FT),pm);ph.position.set(0,CY,.018);g.add(ph);
+    ph.userData={type:'work',w};targets.push(ph);g.updateMatrixWorld(true);w.g=g;w.top=CY+FHD/2+.08;w.center=g.localToWorld(V(0,CY,0));w.frame=()=>frameFocus(g,0,CY,.6,.46);SPAW.push(w)});
+  /* ---- the hammam: a screen on its west wall, in line with the doorway and the arch (you see it as you come in), playing videos/all-inclusive-sleepy.mp4
+     (548×412, silent, looped); the pink « Découvrir les Sleepy Services » sits under it (tags()) ---- */
+  {const VW=1.5,VH=VW*412/548,CY=1.74,t=.045,g=new T.Group();g.position.set(SPX0+.015,0,SPD);g.rotation.y=Math.PI/2;S.add(g);
+    box(VW+2*t,VH+2*t,.05,BLACK,0,CY,.025,g);
+    const pt=photoLoader.load('videos/all-inclusive-sleepy-poster.jpg');pt.colorSpace=T.SRGBColorSpace;
+    const mat=new T.MeshBasicMaterial({map:pt,toneMapped:false});mat.color.setScalar(.92);const scr=new T.Mesh(new T.PlaneGeometry(VW,VH),mat);scr.position.set(0,CY,.052);g.add(scr);
+    const v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.muted=true;v.loop=true;SPALAZY.push(()=>{v.src='videos/all-inclusive-sleepy.mp4'});
+    v.addEventListener('playing',()=>{const vt=new T.VideoTexture(v);vt.colorSpace=T.SRGBColorSpace;mat.map=vt;mat.needsUpdate=true},{once:true});
+    const w={name:'Sleepy Services',wing:'spa',spa:true,g};scr.userData={type:'work',w};targets.push(scr);g.updateMatrixWorld(true);w.center=g.localToWorld(V(0,CY,0));w.frame=()=>frameFocus(g,0,CY-.18,VH/2+.42,VW/2+.2);SPAW.push(w);
+    let busy=false;SPAV={g,CY,VH,VW,w,tick(on){if(on&&v.paused&&v.src&&!busy){busy=true;v.play().catch(()=>{}).finally(()=>{busy=false})}else if(!on&&!v.paused)v.pause()}}}
 }
 /* a work on the wall: bronze frame, mat, photo; its name and colours live in the interface, not on the wall */
 const tipShape=(()=>{const s=new T.Shape();s.moveTo(-.02,-.035);s.bezierCurveTo(-.023,.01,-.01,.03,0,.04);s.bezierCurveTo(.01,.03,.023,.01,.02,-.035);s.quadraticCurveTo(0,-.044,-.02,-.035);return s})();
@@ -1328,7 +1350,7 @@ const ang=(w,a)=>Math.atan2(w.center.z-a.zc,w.center.x-EX.r);
 function stops(){
   WOV.nails={name:'Nails',wing:'nails',overview:true,center:V(NX.c,1.5,-.6),frame:()=>({pos:P(NX.c,-.4),look:V(NX.c,1.45,-9)})};
   WOV.ext={name:'Hair',wing:'ext',overview:true,center:V(EX.c,1.5,-.6),frame:()=>({pos:P(EX.c,-.4),look:V(EX.c+.7,1.45,-9)})};
-  WOV.spa={name:'Spa',wing:'spa',overview:true,center:V(SPXM,1.5,SPD),frame:()=>SPAV?frameFocus(SPAV.g,0,SPAV.CY,SPAV.VH/2+.34,SPAV.VW/2+.25):({pos:P(NX.l-.15,SPD),look:V(SPX0,1.45,SPD)})};   /* you arrive in front of the spa video */
+  WOV.spa={name:'Spa',wing:'spa',overview:true,center:V(SPXM,1.5,SPD),frame:()=>({pos:P(NX.l-.15,SPD),look:V(SPX0,1.45,SPD)})};   /* 7 déc.: you arrive in the massage room, the hammam screen straight ahead through the arch */
   SEQ.nails=[WOV.nails,...NAILS,ATW];SEQ.ext=[WOV.ext,...ALC];SEQ.spa=[WOV.spa,...SPAW];
   GAMMES.forEach((gm,i)=>PROD.set(gm,EXTW.filter(w=>w.gm===gm).sort((p,q)=>ang(p,ALC[i])-ang(q,ALC[i]))))}
 const isProduct=w=>!!w.gm&&!w.alcove;
@@ -1354,7 +1376,7 @@ function blocked(a,b){tmp.subVectors(b,a);const d=tmp.length();if(d<.01)return f
 function goOut(){if(fading){afterFade(goOut);return}lastInput=time;jump(()=>{focus=null;wing=null;state='outside';moved=false;panes.forEach((p,i)=>{p.visible=true;p.position.x=i?.9:-.9});cam.position.copy(outPos());goal.copy(HC);yaw=yawT=0;pitch=pitchT=.06;ui()})}
 function toHall(){jump(()=>{focus=null;cam.position.copy(HC);goal.copy(HC);yaw=yawT=0;pitch=pitchT=.05;wing=null;state='free';ui()})}
 /* the row of destinations: products of the range when looking at one, otherwise the poses or ranges of the wing */
-const SHORT={'Tape-ins':'Tape-ins','Bundles':'Bundles','Ready-made ponytail':'Ponytail','Clips ins':'Clips','U-part wig':'U-part','Flip over wig':'Flip over','Perruque bandeau':'Bandeau','Closure wig':'Closure','Raw hair':'Raw hair','Nefertiti Kinky Straight':'Nefertiti','Salma Straight':'Salma','Beccy Wave':'Beccy','So Deep Wave':'So Deep','Venus Curly':'Venus'};
+const SHORT={'Soin du visage':'Visage','Sleepy Services':'Sleepy','Tape-ins':'Tape-ins','Bundles':'Bundles','Ready-made ponytail':'Ponytail','Clips ins':'Clips','U-part wig':'U-part','Flip over wig':'Flip over','Perruque bandeau':'Bandeau','Closure wig':'Closure','Raw hair':'Raw hair','Nefertiti Kinky Straight':'Nefertiti','Salma Straight':'Salma','Beccy Wave':'Beccy','So Deep Wave':'So Deep','Venus Curly':'Venus'};
 const ROW=new Map();/* the row lists products in catalogue order, the colours (bust) last; the walk order stays left to right */
 /* B14: the row of destinations. Hair is browsed by category (clips, ponytail, wigs and their types, bundles), then by range;
    inside a range: its products in category order, the colours last. Nails: the five poses. */
@@ -1375,7 +1397,6 @@ function destItems(w){
     const L=hcat.startsWith('Wigs:')?prods(x=>x.name===hcat.slice(5)):prods(x=>catOf(x.name)===hcat);
     return[...L.map(x=>({label:x.gm.name,short:SHORT[x.gm.name]||x.gm.name,go:()=>setFocus(x)}))]}
   if(!w&&!wing&&state==='free')return TOUR.map(t=>({label:t.n,short:t.n,go:t.go}));
-  if(wing==='spa')return[{label:'Découvrir les Sleepy Services',short:'Découvrir les Sleepy Services',go:()=>openLink(LINKS.sleepy),cta:true}];
   return(SEQ[wing]||[]).filter(x=>!x.overview).map(x=>({label:x.name,short:SHORT[x.name]||x.name,go:()=>setFocus(x),cur:x===w}))}
 function dest(on){const el=$('dest');if(on&&!destItems(state==='focus'?focus.w:null).length)on=false;el.hidden=!on;$('destT').textContent=on?destTitle(state==='focus'?focus.w:null):'';if(!on){destKey='';return}
   const w=state==='focus'?focus.w:null,items=destItems(w),key=items.map(x=>x.label+(x.cur?'*':'')).join('|')+hcat;if(key===destKey)return;destKey=key;el.innerHTML='';
@@ -1542,7 +1563,7 @@ function update(dt){time+=dt;street(dt);const k=1-Math.exp(-dt*6);let tYaw=0,tPi
   {const idle=time-lastInput>5;SIGNS.forEach(g=>g.el.classList.toggle('nudge',g.wing?idle&&isHall():state==='outside'&&time>2.5))}
   if(SAPIN&&!RM)SAPIN.update(time);
   if(SPALAZY.length&&(wing==='nails'||wing==='spa'||spaOn))SPALAZY.splice(0).forEach(f=>f());
-  if(SPAV)SPAV.tick(state==='focus'&&focus&&focus.w===WOV.spa&&!document.hidden);
+  if(SPAV)SPAV.tick(wing==='spa'&&!fading&&!document.hidden);
   /* v42: dark inside the spa: the warm ambient and the reflections drop, the blue lights stay */
   {const inS=cam.position.z<-.3&&cam.position.x<NX.l-.05?1:0;spaDark+=(inS-spaDark)*(RM?1:1-Math.exp(-dt*3));if(HEMI)HEMI.intensity=.42*KD*(1-.92*spaDark);S.environmentIntensity=1-.9*spaDark;
     /* the lights of the other rooms shine through walls: they fade too, the spa's own blue lights stay */
@@ -1587,7 +1608,7 @@ const toGift=()=>jump(()=>{focus=null;wing=null;state='free';cam.position.set(1.
 const TOUR=[
   {n:'Nails',t:'Nos poses en gel : simple, chrome, cat eye, French, nail art. Choisissez la forme, la longueur et la couleur.',pos:()=>P(0,5.4),at:()=>V(NX.c,1.45,-.3),r:.3,go:()=>enterWing('nails')},
   {n:'Hair',t:'Nos cinq gammes de cheveux : bundles, ponytails, clip-ins et perruques, avec longueurs et prix.',pos:()=>P(0,5.4),at:()=>V(EX.c,1.45,-.3),r:.3,go:()=>enterWing('ext')},
-  {n:'Spa',t:'Head spa, pierres chaudes et massage express, au fond du couloir Nails.',pos:()=>P(-1.8,-10.2),at:()=>V(NX.l-.3,1.3,SPD),r:.22,go:()=>setFocus(SPADOOR)},
+  {n:'Spa',t:'Soin du visage, épilation, hammam et massage, au fond du couloir Nails.',pos:()=>P(-1.8,-10.2),at:()=>V(NX.l-.3,1.3,SPD),r:.22,go:()=>setFocus(SPADOOR)},
   {n:'Bar Beauty',t:'Nos boissons, à déguster pendant votre soin.',pos:()=>P(0,5.4),at:()=>V(-4.3,1.15,3.45),r:.24,go:()=>setFocus(BARW)},
   {n:'Carte cadeau',t:'Le cadeau parfait, à offrir en ligne.',pos:()=>P(0,5.4),at:()=>GIFT.getWorldPosition(V(0,0,0)),r:.22,go:toGift}];
 /* v41: the tutorial only shows where to touch: a lit frame round the button and one short line; Sauter / Suivant. The camera does not move. */
@@ -1624,6 +1645,7 @@ function hintTick(){const el=$('hint');
   {const pp=proj(h[2](w),sp);if(pp.back||pp.x<0||pp.x>innerWidth||pp.y<0||pp.y>innerHeight)return}   /* never light up something behind you */
   HINTSEEN.add(h[1]);hint={w,at:h[2](w),r:h[3],t0:time};el.querySelector('p').textContent=h[4];el.hidden=false;lastInput=time;hint.t0=time}
 $('gift').onclick=()=>openGift();
+$('sleepy').onclick=()=>openLink(LINKS.sleepy);   /* 7 déc.: the link is still the booking site until the user gives the Sleepy Services one */
 /* ================= v27: once per zone, the first marker to touch pulses three times ================= */
 const PULSED=new Set();let pulseEl=null;
 function pulseZone(){if(state==='focus'&&focus.w.alcove)return'alc:'+focus.w.name;if(state==='focus'&&focus.w.overview)return focus.w.wing;if(state==='free')return wing||'hall';return null}
@@ -1683,7 +1705,8 @@ function tags(){const box=$('tags');
   const goMk=left=>{const k=MKS[MKS.length-1],b=k.el.querySelector('button'),t=b.querySelector('span').textContent;k.el.classList.add('go');k.go=true;if(left)k.el.classList.add('l');b.innerHTML=left?ARL+'<span></span>':'<span></span>'+ARW;b.querySelector('span').textContent=t};   /* left: « ← Spa », the arrow first, pointing the way */
   NAILS.forEach(w=>add(w,0,1.86,.36,w.name));
   add(ATW,.02,1.38,.42,'Atelier');goMk();
-  SPAW.forEach(w=>add(w,0,2.15,.03,w.name));
+  SPAW.forEach(w=>{if(w!==SPAV.w)add(w,0,w.top,.03,w.name)});
+
   /* B19: « Bar Beauty » marker; touching it walks you to the little table and looks at the cocktail */
   if(BAR&&BARW){add({name:'Bar Beauty',bar:true,g:BAR,far:true,act:()=>setFocus(BARW)},0,1.45,0,'Bar Beauty');goMk()}
   /* 7 déc.: « + Spa » on the gold curtain, seen from the Nails corridor entrance; touching it goes straight to the spa (film the first time) */
@@ -1716,6 +1739,13 @@ function tags3d(dt){const W=innerWidth,H=innerHeight,busy=fading||state==='enter
     if(on){const d=cam.position.distanceTo(sp),s2=clamp(5/d,.75,1.05),x=clamp(p.x-bw*s2/2,8,W-8-bw*s2);b.style.transform=`translate3d(${x}px,${p.y-bh*s2-2}px,0) scale(${s2})`}}b.hidden=!on}
   /* markers: the nearest works you can actually see, at most five */
   occT-=dt;const occ=occT<=0;if(occ)occT=.12;
+  /* 7 déc.: « Découvrir les Sleepy Services » hangs just under the hammam screen, whatever the distance */
+  {const b=$('sleepy');let on=!busy&&SPAV&&wing==='spa'&&(state==='free'||state==='focus');
+    if(on){SPAV.g.localToWorld(sp.set(0,SPAV.CY-SPAV.VH/2-.05,.06));const p=proj(sp,sq),bw=b.offsetWidth||300,bh=b.offsetHeight||54;
+      if(occ||SPAV.vis===undefined)SPAV.vis=!blocked(cam.position,sp);
+      tmp.subVectors(cam.position,sp);on=SPAV.vis&&tmp.x>.05&&!p.back&&p.x>0&&p.x<W&&p.y>60&&p.y<H-90;
+      if(on){const d=cam.position.distanceTo(sp),s2=clamp(5/d,.7,1.05),x=clamp(p.x-bw*s2/2,8,W-8-bw*s2),y=Math.min(p.y+6,H-100-bh*s2);b.style.transform=`translate3d(${x}px,${y}px,0) scale(${s2})`}}
+    b.hidden=!on}
   const live=!busy&&(state==='free'||state==='focus');const cand=[];
   const inAlc=focus&&(focus.w.alcove||isProduct(focus.w)),cx=cam.position.x;
   /* B1: from a wing entrance (or walking its corridor) every finish / every range carries its label, not only the nearest */
