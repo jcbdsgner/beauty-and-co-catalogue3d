@@ -1416,7 +1416,7 @@ function crumbs(){const el=$('t1');el.innerHTML='';const w=state==='focus'?focus
   const d=document.createElement('div');d.className=cls;const sp=document.createElement('span');sp.textContent=n;sp.setAttribute('aria-current','location');d.appendChild(sp);el.appendChild(d)}
 function enter(){if(state!=='outside')return;ENTER.v1.copy(outPos());state='entering';enterT=0;yawT=0;ui()}
 let spaSeen=false;
-function enterWing(w){lastInput=time;hcat=null;if(w==='spa'&&wing!=='spa'&&!spaSeen){spaSeen=true;spaIntro();return}setFocus(WOV[w])}   /* v40: the spa film plays the first time only */
+function enterWing(w){lastInput=time;hcat=null;setFocus(WOV[w])}   /* 7 déc. (user): no more spa film; spaIntro() and its file are kept aside (backups/videos-spa/) */
 /* v39: entering the spa: black, the spa film full screen, then a slow fade into the spa itself */
 let spaOn=false;
 function spaIntro(){if(spaOn)return;spaOn=true;const o=document.createElement('div');o.id='spaintro';
