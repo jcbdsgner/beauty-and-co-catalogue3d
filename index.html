@@ -389,9 +389,9 @@ const LENS=k=>{const a=k==='kinky'||k==='curly'?16:k==='deep'?20:12,o=[];for(let
 const priceOf=(gm,name,li=0)=>{const c=catOf(name),b=PRICE[c],v=typeof b==='object'?(b[gm.k]||0):b;return v?v+li*STEP:0};
 const fcfa=v=>v?v.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' '):'00 000';
 /* 7 déc. (user): one video per texture, the same for every product of the range; it plays in the product's frame once you
-   have stayed 2 s on it. 7 déc. (user): no more autoplay; it plays only after « Lire la vidéo », under the frame. Drive « textures » folder, originals in ../sources-videos-textures/. 640×800 = the whole video on its own blur.
+   have stayed 2 s on it. 7 déc. (user): plays by itself 3 s after you stop on the product (no play button). Drive « textures » folder, originals in ../sources-videos-textures/. 640×800 = the whole video on its own blur.
    So Deep Wave: no video yet (nothing in the folder) */
-const VID={straight:'textures/straight',kinky:'textures/kinky',wave:'textures/wave'},VID_WAIT=2;
+const VID={straight:'textures/straight',kinky:'textures/kinky',wave:'textures/wave'},VID_WAIT=3;
 /* hairstyles carousel (B15) */
 const COIFF=[['Chignon 1','salon/chignon-1.mp4','contain'],['Chignon 2','salon/chignon-2.mp4','contain'],['Chignon 3','salon/chignon-3.mp4','cover'],
   ['Half up half down · U part wig','salon/halfup-upart.mp4','contain'],['Half up half down · Anneaux Nefertiti Kinky','salon/halfup-anneaux-nefertiti.mp4','contain'],['Half up half down · Tape-ins Salma Straight','salon/halfup-tapeins-salma.mp4','contain'],
@@ -1597,8 +1597,8 @@ function update(dt){time+=dt;street(dt);const k=1-Math.exp(-dt*6);let tYaw=0,tPi
 
 /* ================= B13: the product's video plays inside its frame ================= */
 /* loaded only when you look at that product, released when you leave it (3 videos, 6 MB in all) */
-let vidCur=null,vidEl=null,vidReq=null;   /* vidReq: the product whose « Lire la vidéo » was touched */
-function videoFor(w){if(w!==vidReq)w=null;if(!w)vidReq=null;if(w===vidCur)return;
+let vidCur=null,vidEl=null,vidReq=null,vidAt=0;   /* 7 déc. (user): no play button again; the video starts by itself 3 s after you stop on a product (vidReq = that product) */
+function videoFor(w){if(w!==vidReq){vidReq=null;if(w){if(vidAt.w!==w)vidAt={w,t:time};if(time-vidAt.t>=VID_WAIT)vidReq=w}else vidAt=0}if(w!==vidReq)w=null;if(w===vidCur)return;
   if(vidCur&&vidCur.ph){vidCur.ph.material.map=vidCur.photo;vidCur.ph.material.needsUpdate=true;if(vidEl){vidEl.pause();vidEl.removeAttribute('src');vidEl.load();vidEl=null}}
   vidCur=w;const f=w&&VID[w.gm.k];if(!f)return;
   const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.src='videos/'+f+'.mp4';vidEl=v;
@@ -1650,7 +1650,7 @@ function hintTick(){const el=$('hint');
   {const pp=proj(h[2](w),sp);if(pp.back||pp.x<0||pp.x>innerWidth||pp.y<0||pp.y>innerHeight)return}   /* never light up something behind you */
   HINTSEEN.add(h[1]);hint={w,at:h[2](w),r:h[3],t0:time};el.querySelector('p').textContent=h[4];el.hidden=false;lastInput=time;hint.t0=time}
 $('gift').onclick=()=>openGift();
-$('vplay').onclick=()=>{if(state==='focus'&&isProduct(focus.w))vidReq=focus.w};
+
 $('sleepy').onclick=()=>openLink(LINKS.sleepy);   /* 7 déc.: rdv…/services/sleepy-services */
 /* ================= v27: once per zone, the first marker to touch pulses three times ================= */
 const PULSED=new Set();let pulseEl=null;
@@ -1759,7 +1759,7 @@ function tags3d(dt){const W=innerWidth,H=innerHeight,busy=fading||state==='enter
       if(on){const d=cam.position.distanceTo(sp),s2=clamp(5/d,.7,1.05),x=clamp(p.x-bw*s2/2,8,W-8-bw*s2),y=Math.min(p.y+6,H-100-bh*s2);b.style.transform=`translate3d(${x}px,${y}px,0) scale(${s2})`}}
     b.hidden=!on}
   /* 7 déc. (user): « Lire la vidéo » just under the product's frame, while you look at a product of a range that has a video, until it plays */
-  {const b=$('vplay'),w=state==='focus'?focus.w:null;let on=!busy&&w&&isProduct(w)&&w.ph&&VID[w.gm.k]&&vidReq!==w;
+  {const b=$('vplay'),w=state==='focus'?focus.w:null;let on=false;   /* button kept hidden (7 déc.: autoplay after 3 s instead) */
     if(on){w.g.localToWorld(sp.set(0,1.6-.39-.04,.06));const p=proj(sp,sq),bw=b.offsetWidth||200,bh=b.offsetHeight||54;on=!p.back&&p.x>0&&p.x<W;
       if(on){const d=cam.position.distanceTo(sp),s2=clamp(5/d,.7,1.05),x=clamp(p.x-bw*s2/2,8,W-8-bw*s2),y=Math.min(p.y+6,H-100-bh*s2);b.style.transform=`translate3d(${x}px,${y}px,0) scale(${s2})`}}
     b.hidden=!on}
