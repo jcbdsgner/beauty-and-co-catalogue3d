@@ -919,7 +919,9 @@ const coverFit=(t,ar,target=.8)=>{if(ar<target){t.repeat.set(1,ar/target);t.offs
 const APERCU={'U-part wig':'-upart','Flip over wig':'-flip','Closure wig':'','Tape-ins':'-tapein','Clips ins':'-clips','Ready-made ponytail':'-ponytail'};const NOAPERCU=new Set([]);   /* 7 déc.: every product has a studio view (blender/wig.py: tapein, clips, ponytail) */
 /* 7 déc.: the studio views replace the real photos everywhere; the photos are kept in photos/backup-photos-produits/ (named <range>_<product>), set to true to show them again */
 const PHOTOS_REELLES=false;
-function productTex(gm,file,name){file=PHOTOS_REELLES&&file?'backup-photos-produits/'+file:null;file=file||(name in APERCU&&!NOAPERCU.has(gm.k+APERCU[name])?'apercu-'+gm.k+APERCU[name]+'.jpg':null);if(file){const t=photoLoader.load('photos/'+file,t=>coverFit(t,t.image.width/t.image.height));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+/* 7 déc.: Salma Straight, frames taken at the start of the client's videos (sources-videos-salma/) */
+const VIDEO_PHOTOS={'straight':{'Closure wig':'salma-closure.jpg','Clips ins':'salma-clips.jpg','Tape-ins':'salma-tapein.jpg','Flip over wig':'salma-flip.jpg','Ready-made ponytail':'salma-ponytail.jpg'}};
+function productTex(gm,file,name){file=PHOTOS_REELLES&&file?'backup-photos-produits/'+file:(VIDEO_PHOTOS[gm.k]||{})[name]||null;file=file||(name in APERCU&&!NOAPERCU.has(gm.k+APERCU[name])?'apercu-'+gm.k+APERCU[name]+'.jpg':null);if(file){const t=photoLoader.load('photos/'+file,t=>coverFit(t,t.image.width/t.image.height));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
   const[c,g]=cnv(400,500),bg=g.createLinearGradient(0,0,0,500);bg.addColorStop(0,'#efe7dd');bg.addColorStop(1,'#d9cbbb');g.fillStyle=bg;g.fillRect(0,0,400,500);
   /* 7 déc.: no photo and no wig view yet (tape-ins): the product's name, until the photo arrives */
   g.fillStyle='#8c6a3e';g.textAlign='center';g.textBaseline='middle';g.font='56px Prata, Georgia, serif';g.fillText(name,200,240);g.fillRect(150,290,100,2);return tex(c)}
