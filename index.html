@@ -384,9 +384,10 @@ const STEP=5000;   /* + 5 000 F CFA per length step */
 const LENS=k=>{const a=k==='kinky'||k==='curly'?16:k==='deep'?20:12,o=[];for(let l=a;l<=26;l+=2)o.push(l);return o};
 const priceOf=(gm,name,li=0)=>{const c=catOf(name),b=PRICE[c],v=typeof b==='object'?(b[gm.k]||0):b;return v?v+li*STEP:0};
 const fcfa=v=>v?v.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' '):'00 000';
-/* product videos (muted loop), played inside the frame when you look at the product: none for now (7 déc.: the Pinterest
-   stand-ins were taken out; they are kept in ../backups/videos-pinterest/, with VIDEOS.md giving range → product → file to put back here) */
-const VID={};
+/* 7 déc. (user): one video per texture, the same for every product of the range; it plays in the product's frame once you
+   have stayed 2 s on it. Drive « textures » folder, originals in ../sources-videos-textures/. 640×800 = the whole video on its own blur.
+   So Deep Wave: no video yet (nothing in the folder) */
+const VID={straight:'textures/straight',kinky:'textures/kinky',wave:'textures/wave'},VID_WAIT=2;
 /* hairstyles carousel (B15) */
 const COIFF=[['Chignon 1','salon/chignon-1.mp4','contain'],['Chignon 2','salon/chignon-2.mp4','contain'],['Chignon 3','salon/chignon-3.mp4','cover'],
   ['Half up half down · U part wig','salon/halfup-upart.mp4','contain'],['Half up half down · Anneaux Nefertiti Kinky','salon/halfup-anneaux-nefertiti.mp4','contain'],['Half up half down · Tape-ins Salma Straight','salon/halfup-tapeins-salma.mp4','contain'],
@@ -1569,11 +1570,11 @@ function update(dt){time+=dt;street(dt);const k=1-Math.exp(-dt*6);let tYaw=0,tPi
 
 
 /* ================= B13: the product's video plays inside its frame ================= */
-/* loaded only when you look at that product, released when you leave it (the videos weigh 16 MB in all) */
-let vidCur=null,vidEl=null;
-function videoFor(w){if(w===vidCur)return;
+/* loaded only when you look at that product, released when you leave it (3 videos, 6 MB in all) */
+let vidCur=null,vidEl=null,vidWant=null,vidSince=0;
+function videoFor(w){if(w!==vidWant){vidWant=w;vidSince=time}if(w&&time-vidSince<VID_WAIT)w=null;if(w===vidCur)return;
   if(vidCur&&vidCur.ph){vidCur.ph.material.map=vidCur.photo;vidCur.ph.material.needsUpdate=true;if(vidEl){vidEl.pause();vidEl.removeAttribute('src');vidEl.load();vidEl=null}}
-  vidCur=w;const f=w&&VID[w.gm.k]&&VID[w.gm.k][w.name];if(!f)return;
+  vidCur=w;const f=w&&VID[w.gm.k];if(!f)return;
   const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.src='videos/'+f+'.mp4';vidEl=v;
   v.addEventListener('loadeddata',()=>{if(vidEl!==v)return;const t=new T.VideoTexture(v);t.colorSpace=T.SRGBColorSpace;coverFit(t,v.videoWidth/v.videoHeight);w.ph.material.map=t;w.ph.material.needsUpdate=true},{once:true});
   v.play().catch(()=>{})}
@@ -1752,7 +1753,7 @@ $('spagate').onclick=()=>{lastInput=time;$('spagate').classList.remove('on');ent
 $('bigexit').onclick=()=>{if(!exitOn||!exitK)return;lastInput=time;const e=EXITS[exitK];exitOn=false;$('bigexit').classList.remove('on');e.go()};
 
 /* ================= boot ================= */
-window.__gal={atelier:()=>setFocus(ATW),nail:(fin,i,dec,ti)=>{const w=ATW;w.fin=fin;w.c=NPAL[fin];w.dec=dec||'';w.ti=ti||0;nailLook(w,i,true);ui();return [w.r,w.nail.material.type,w.nm.color.getHexString(),w.deco.visible]},giftStyle:x=>{GIFTSTYLE=x;giftDeco(GIFT,x)},coif:()=>coifV?[coifV.readyState,coifV.error&&coifV.error.code,coifV.videoWidth,COIFMR.material.type]:null,recipe:(i,r)=>applyRecipe(NAILS[i],r,true),finishEnter:()=>{enterT=.999},pose:(x,z,y,p)=>{state='free';focus=null;cam.position.set(x,EYE,z);goal.copy(cam.position);yaw=yawT=y;pitch=pitchT=p;wing=wingAt(cam.position);moved=true;ui()},tour:i=>tourShow(i),closeTour:()=>closeTour(),bar:i=>setFocus(i==null?BARW:DRINKS[i]),get wing(){return wing},items:()=>destItems(state==='focus'?focus.w:null).length,mk:()=>MKS.filter(k=>!NAILS.includes(k.w)&&!k.w.gm).map(k=>{const p=proj(k.at,V(0,0,0));return k.w.name+':'+Math.round(p.x)+','+Math.round(p.y)+(p.back?'B':'')+(k.vis?'':' occ')+(k.el.hidden?' hid':'')}).join(' | '),hall:()=>toHall(),out:()=>goOut(),get state(){return state},get pos(){return cam.position},enter,enterWing,setFocus:i=>setFocus((wing==='ext'?EXTW:NAILS)[i]),alcove:i=>setFocus(ALC[i]),hair:(i,c)=>pickColor(EXTW[i],c),setColor:(i,c)=>setColor(NAILS[i],c),walkTo:(x,z)=>goal.set(x,EYE,z),look:(y,p)=>{yawT=y;pitchT=p}};
+window.__gal={prod:(g,n)=>{const gm=GAMMES[g];const w=PROD.get(gm).find(x=>x.name===n);setFocus(w);return !!w},vid:()=>vidEl?[vidCur.gm.k,vidCur.name,vidEl.readyState,vidEl.videoWidth,vidEl.currentTime.toFixed(1)]:null,atelier:()=>setFocus(ATW),nail:(fin,i,dec,ti)=>{const w=ATW;w.fin=fin;w.c=NPAL[fin];w.dec=dec||'';w.ti=ti||0;nailLook(w,i,true);ui();return [w.r,w.nail.material.type,w.nm.color.getHexString(),w.deco.visible]},giftStyle:x=>{GIFTSTYLE=x;giftDeco(GIFT,x)},coif:()=>coifV?[coifV.readyState,coifV.error&&coifV.error.code,coifV.videoWidth,COIFMR.material.type]:null,recipe:(i,r)=>applyRecipe(NAILS[i],r,true),finishEnter:()=>{enterT=.999},pose:(x,z,y,p)=>{state='free';focus=null;cam.position.set(x,EYE,z);goal.copy(cam.position);yaw=yawT=y;pitch=pitchT=p;wing=wingAt(cam.position);moved=true;ui()},tour:i=>tourShow(i),closeTour:()=>closeTour(),bar:i=>setFocus(i==null?BARW:DRINKS[i]),get wing(){return wing},items:()=>destItems(state==='focus'?focus.w:null).length,mk:()=>MKS.filter(k=>!NAILS.includes(k.w)&&!k.w.gm).map(k=>{const p=proj(k.at,V(0,0,0));return k.w.name+':'+Math.round(p.x)+','+Math.round(p.y)+(p.back?'B':'')+(k.vis?'':' occ')+(k.el.hidden?' hid':'')}).join(' | '),hall:()=>toHall(),out:()=>goOut(),get state(){return state},get pos(){return cam.position},enter,enterWing,setFocus:i=>setFocus((wing==='ext'?EXTW:NAILS)[i]),alcove:i=>setFocus(ALC[i]),hair:(i,c)=>pickColor(EXTW[i],c),setColor:(i,c)=>setColor(NAILS[i],c),walkTo:(x,z)=>goal.set(x,EYE,z),look:(y,p)=>{yawT=y;pitchT=p}};
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);R.render(S,cam)}catch(e){console.error(e);throw e}requestAnimationFrame(loop)}
 const logoP=new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('logo'));i.src='logo.svg'});
