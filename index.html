@@ -158,7 +158,8 @@ body.panel #navl #exit{position:fixed;top:calc(14px + env(safe-area-inset-top,0p
 #opts .seg button.dotb{width:44px;min-width:44px;padding:0;display:grid;place-items:center}#opts .seg button.dotb i{display:block;width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.35);box-sizing:border-box}#opts .seg button.dotb[aria-pressed=true]{background:none}#opts .seg button.dotb[aria-pressed=true] i{outline:2px solid #FDCFCA;outline-offset:3px}
 #opts .seg button{flex:none}#opts .seg.tabs{padding:4px;gap:2px}#opts .seg.tabs button{min-width:0;padding:0 14px}
 #opts .seg button:focus-visible{outline:2px solid #f3e7dc}
-@media (max-width:640px){#opts .seg{padding:2px 4px 2px 12px}#opts .seg>span{font-size:14px;margin-right:2px}#opts .seg button{padding:0 8px;font-size:15px}}
+@media (max-width:640px){#opts .seg{padding:2px 4px 2px 12px}
+#opts .seg.dense{padding:2px 3px 2px 10px;gap:0}#opts .seg.dense>span{font-size:13px}#opts .seg.dense button{min-width:34px;padding:0 4px;font-size:14px}   /* 7 déc.: the 8 hair lengths fit a 360 px phone */#opts .seg>span{font-size:14px;margin-right:2px}#opts .seg button{padding:0 8px;font-size:15px}}
 #t3{font:700 16px/1.3 'Cabinet Grotesk',system-ui,sans-serif;color:#FDCFCA;margin-top:4px;white-space:pre-line}
 #t3:empty{display:none}
 #dest button.cta{background:#FDCFCA;color:#2a1d18;border-color:#FDCFCA}
@@ -1408,7 +1409,7 @@ function ui(){setPanel(PMQ.matches&&state==='focus'&&wantsPanel(focus.w),true);c
   if(state==='focus'){const w=focus.w;t1=w.name;t2=w.coif?'':w.overview?(w.wing==='ext'?'Choisissez une gamme':''):w.alcove?'':w.hair?HAIR[w.sel][0]:w.f?'':''}
   /* B12: the « from » price only once you look at one product */
   let t3='';   /* v43: a drink shows no title nor price on screen: its card on the table already says both */
-  if(state==='focus'&&isProduct(focus.w)){const w=focus.w,L=LENS(w.gm.k);t3=L[w.li]+'"'+(catOf(w.name)==='Wigs'?'\nConfection en 24–48 h':'')}   /* 7 déc. (user): no prices shown; PRICE / priceOf are kept */
+  if(state==='focus'&&isProduct(focus.w)&&!focus.w.hair){const w=focus.w,L=LENS(w.gm.k);t3=L[w.li]+'"'+(catOf(w.name)==='Wigs'?'\nConfection en 24–48 h':'')}   /* 7 déc. (user): no prices shown; PRICE / priceOf are kept */
   crumbs();$('t2').textContent=t2;$('t3').textContent=t3;$('tip').hidden=true;
   const w=state==='focus'&&(focus.w.hair||(focus.w.f&&!focus.w.atelier))?focus.w:null,row=$('sw').firstElementChild;$('sw').hidden=!w;
   if(w&&swFor!==w){swFor=w;row.innerHTML='';(w.hair?HAIR.map(h=>h[1]):w.c).forEach((col,i)=>{const b=document.createElement('button'),dot=document.createElement('i');b.className='chip';b.type='button';
@@ -1421,7 +1422,7 @@ function ui(){setPanel(PMQ.matches&&state==='focus'&&wantsPanel(focus.w),true);c
 let uiShift=0,vShift=0,hShift=0;
 /* v35: the left panel on wide landscape screens; the same nodes move in and out, so every handler keeps working */
 const PW=360;let PANEL=false;const PMQ=matchMedia('(min-width:900px) and (orientation:landscape)');
-let FW=null;const wantsPanel=w=>!!(w&&(w.atelier||w.hair||isProduct(w)));
+let FW=null;const wantsPanel=w=>!!(w&&w.atelier);   /* 7 déc. (user): hair products and the colours bust use the centred rows of the plinth nails, no side panel */
 function vAsp(){return PMQ.matches&&wantsPanel(FW)?(innerWidth-PW)/innerHeight:cam.aspect}
 const SIDE=document.createElement('div');SIDE.id='side';SIDE.className='ui';SIDE.innerHTML='<div class="sh"></div><h4 id="destT"></h4>';document.body.appendChild(SIDE);
 const HOMEPOS=['dest','opts','sw','mid','home'].map(id=>{const e=$(id);return{e,p:e.parentNode,n:e.nextSibling}});
@@ -1450,7 +1451,7 @@ function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
     else if(PANEL)rows=[R.fin,R.col,R.dec].concat(fr?[R.tip]:[],[R.shape,R.len]);
     else{const TB=[['fin','Finition'],['col','Couleur'],['dec','Décor'],['forme','Forme']];
       rows=(optTab==='forme'?[R.shape,R.len]:optTab==='dec'&&fr?[R.dec,R.tip]:[R[optTab]]).concat([['',TB.map(t=>t[1]),TB.findIndex(t=>t[0]===optTab),i=>{optTab=TB[i][0]},'tabs']])}}
-  else if(w&&isProduct(w)){const L=LENS(w.gm.k);rows.push(['Longueur',L.map(l=>l+'"'),w.li,i=>{w.li=i}])}
+  else if(w&&isProduct(w)&&!w.hair){const L=LENS(w.gm.k);rows.push(['Longueur',L.map(l=>l+'"'),w.li,i=>{w.li=i},'dense'])}
   el.hidden=!rows.length;const key=(w?w.name+(w.gm?w.gm.name:'')+(w.fin||'')+(w.dec||'')+(w.ti||0):'')+PANEL+optTab+rows.map(r=>r[2]).join();if(key===optKey)return;optKey=key;el.innerHTML='';
   rows.forEach(([lab,ch,cur,fn,kind])=>{const g=document.createElement('div');g.className='seg glass'+(kind?' '+kind:'');g.setAttribute('role','group');g.setAttribute('aria-label',lab||'Réglages');
     if(lab){const sp=document.createElement('span');sp.textContent=lab;g.appendChild(sp)}
