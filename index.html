@@ -375,7 +375,7 @@ const GAMMES=[
   {name:'So Deep Wave',k:'deep',p:[['Closure wig'],['Flip over wig']]}];
 const EXTW=[],ALC=[];
 /* B17: links — replace the URL, nothing else to touch (the welcome voice was removed in v27: silent guidance) */
-const LINKS={giftcard:'https://giftcard.beautyandcoldn.com/',rdv:'https://rdv.beautyandcoldn.com/'};LINKS.sleepy=LINKS.rdv;let spaDark=0,HEMI=null,DIML=null;   /* v42: the Sleepy Services page (the booking site until its own link is given) */
+const LINKS={giftcard:'https://giftcard.beautyandcoldn.com/',rdv:'https://rdv.beautyandcoldn.com/'};LINKS.sleepy='https://rdv.beautyandcoldn.com/services/sleepy-services';let spaDark=0,HEMI=null,DIML=null;   /* 7 déc.: the Sleepy Services page on the booking site */
 /* ---- B11 B12 B13 B14: everything the client will want to change sits in these tables ---- */
 /* categories, in the client's order (« clips, ponytail, wigs, bundles ») */
 const CATS=['Clips','Tape-ins','Ponytail','Wigs'],catOf=n=>/ponytail/i.test(n)?'Ponytail':/clips/i.test(n)?'Clips':/tape/i.test(n)?'Tape-ins':'Wigs';
@@ -1648,7 +1648,7 @@ function hintTick(){const el=$('hint');
   {const pp=proj(h[2](w),sp);if(pp.back||pp.x<0||pp.x>innerWidth||pp.y<0||pp.y>innerHeight)return}   /* never light up something behind you */
   HINTSEEN.add(h[1]);hint={w,at:h[2](w),r:h[3],t0:time};el.querySelector('p').textContent=h[4];el.hidden=false;lastInput=time;hint.t0=time}
 $('gift').onclick=()=>openGift();
-$('sleepy').onclick=()=>openLink(LINKS.sleepy);   /* 7 déc.: the link is still the booking site until the user gives the Sleepy Services one */
+$('sleepy').onclick=()=>openLink(LINKS.sleepy);   /* 7 déc.: rdv…/services/sleepy-services */
 /* ================= v27: once per zone, the first marker to touch pulses three times ================= */
 const PULSED=new Set();let pulseEl=null;
 function pulseZone(){if(state==='focus'&&focus.w.alcove)return'alc:'+focus.w.name;if(state==='focus'&&focus.w.overview)return focus.w.wing;if(state==='free')return wing||'hall';return null}
