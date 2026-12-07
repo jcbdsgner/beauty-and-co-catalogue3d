@@ -1355,7 +1355,7 @@ function ui(){setPanel(PMQ.matches&&state==='focus'&&wantsPanel(focus.w),true);c
   if(state==='focus'){const w=focus.w;t1=w.name;t2=w.coif?'':w.overview?(w.wing==='ext'?'Choisissez une gamme':''):w.alcove?'':w.hair?HAIR[w.sel][0]:w.f?'':''}
   /* B12: the « from » price only once you look at one product */
   let t3='';   /* v43: a drink shows no title nor price on screen: its card on the table already says both */
-  if(state==='focus'&&isProduct(focus.w)){const w=focus.w,L=LENS(w.gm.k);t3='À partir de '+fcfa(priceOf(w.gm,w.name,w.li))+' F CFA · '+L[w.li]+'"'+(catOf(w.name)==='Wigs'?'\nConfection en 24–48 h':'')}
+  if(state==='focus'&&isProduct(focus.w)){const w=focus.w,L=LENS(w.gm.k);t3=L[w.li]+'"'+(catOf(w.name)==='Wigs'?'\nConfection en 24–48 h':'')}   /* 7 déc. (user): no prices shown; PRICE / priceOf are kept */
   crumbs();$('t2').textContent=t2;$('t3').textContent=t3;$('tip').hidden=true;
   const w=state==='focus'&&(focus.w.hair||(focus.w.f&&!focus.w.atelier))?focus.w:null,row=$('sw').firstElementChild;$('sw').hidden=!w;
   if(w&&swFor!==w){swFor=w;row.innerHTML='';(w.hair?HAIR.map(h=>h[1]):w.c).forEach((col,i)=>{const b=document.createElement('button'),dot=document.createElement('i');b.className='chip';b.type='button';
