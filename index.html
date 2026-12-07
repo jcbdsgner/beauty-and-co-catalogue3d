@@ -59,8 +59,13 @@ html,body{height:100%;margin:0;background:#08070a;overflow:hidden;color-scheme:d
 @media (hover:hover){.coifa:hover i.glass{background:#ffe2de;transform:scale(1.08)}}
 @media (max-width:700px){.coifa,.coifa i.glass{width:60px;height:60px}.coifa svg{width:28px;height:28px}}body.away .coifa{display:none}
 .ic span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#home,#exit{width:92px;font-size:16px}#home i,#exit i{width:64px;height:64px}#home svg,#exit svg{width:30px;height:30px;stroke-width:2.1}#home span,#exit span{max-width:92px}
-@media (max-width:700px){#home,#exit{width:80px;font-size:15px}#home i,#exit i{width:58px;height:58px}#home svg,#exit svg{width:27px;height:27px}#home span,#exit span{max-width:80px}}
+/* 7 déc. (user): the label sits inside the button: one glass pill, icon then word */
+#home,#exit{flex-direction:row;width:auto;height:58px;gap:8px;padding:0 22px 0 14px;box-sizing:border-box;border-radius:29px;background:rgba(20,15,12,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(232,206,166,.42);font:700 18px/1 'Cabinet Grotesk',system-ui,sans-serif;text-shadow:none}
+#home i.glass,#exit i.glass{width:32px;height:32px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+#home svg,#exit svg{width:28px;height:28px;stroke-width:2.1}#home span,#exit span{max-width:180px}
+@media (hover:hover){#home:hover,#exit:hover{background:rgba(60,42,34,.78);border-color:#FDCFCA}#home:hover i,#exit:hover i{background:none}}
+#home:focus-visible,#exit:focus-visible{box-shadow:0 0 0 2px #8c6a3e,0 0 0 5px rgba(253,207,202,.75)}#home:focus-visible i,#exit:focus-visible i{box-shadow:none}
+@media (max-width:700px){#home,#exit{height:50px;gap:6px;padding:0 16px 0 10px;font-size:16px}#home svg,#exit svg{width:24px;height:24px}#home span,#exit span{max-width:120px}}
 #home .house,#home.up-home .back{display:none}#home.up-home .house{display:block}
 @media (hover:hover){.ic:hover i{background:rgba(60,42,34,.78);border-color:#FDCFCA}}
 .ic:focus-visible{outline:none}.ic:focus-visible i{box-shadow:0 0 0 2px #8c6a3e,0 0 0 5px rgba(253,207,202,.75)}
