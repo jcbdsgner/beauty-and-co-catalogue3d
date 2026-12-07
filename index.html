@@ -97,6 +97,13 @@ body.panel #navl #exit{position:fixed;top:calc(14px + env(safe-area-inset-top,0p
 .chip:focus-visible{outline:2px solid #f3e7dc}
 /* signs hung in the doorways: the door of each zone is its button */
 .sign{position:fixed;left:0;top:0;z-index:3;display:flex;align-items:center;gap:10px;height:54px;padding:0 18px 0 22px;border:0;border-radius:3px;background:#FDCFCA;color:#2a1d18;font:700 19px/1 'Cabinet Grotesk',system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 14px 34px -8px rgba(0,0,0,.6);transform-origin:50% 0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;will-change:transform}
+#bigexit{position:fixed;left:50%;top:50%;z-index:6;display:flex;align-items:center;gap:14px;height:76px;padding:0 34px 0 28px;border:0;border-radius:3px;background:#FDCFCA;color:#2a1d18;font:700 28px/1 'Cabinet Grotesk',system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 18px 44px -10px rgba(0,0,0,.65);opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.92);transition:opacity .25s ease,transform .25s ease;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#bigexit.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+#bigexit svg{width:30px;height:30px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#bigexit:focus-visible{outline:2px solid #f3e7dc;outline-offset:4px}
+@media (hover:hover){#bigexit:hover{background:#ffe2de}}
+@media (max-width:700px){#bigexit{height:64px;gap:10px;padding:0 24px 0 20px;font-size:22px}#bigexit svg{width:26px;height:26px}}
+@media (prefers-reduced-motion:reduce){#bigexit{transition:none}}
 .sign[hidden]{display:none}
 .sign svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 .sign::before,.sign::after{content:'';position:absolute;bottom:100%;width:1.5px;height:var(--h,0px);background:linear-gradient(#b8915a,#d9b878);pointer-events:none}
@@ -216,6 +223,7 @@ body.panel #navl #exit{position:fixed;top:calc(14px + env(safe-area-inset-top,0p
 <div id="coif" hidden role="dialog" aria-modal="true" aria-label="Coiffures"><h2>Coiffures</h2><div class="strip"></div>
   <div class="nav"><button type="button" class="glass pill" data-d="-1">Précédente</button><button type="button" class="glass pill" data-d="1">Suivante</button><button type="button" class="glass pill" data-x>Fermer</button></div></div>
 <div id="tags"></div>
+<button id="bigexit" type="button" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg><span>Sortir</span></button>
 <div id="load"><div><img src="logo.svg" alt="Beauty & Co"><p>Ouverture de la galerie…</p></div></div>
 <button id="coifL" class="ic coifa" type="button" hidden aria-label="Coiffure précédente"><i class="glass"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></i></button>
 <button id="coifR" class="ic coifa" type="button" hidden aria-label="Coiffure suivante"><i class="glass"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>
@@ -1458,7 +1466,7 @@ function update(dt){time+=dt;street(dt);const k=1-Math.exp(-dt*6);let tYaw=0,tPi
   /* v33: from inside, the door glass is frosted (the street opposite is empty at night); from outside it stays clear so you see in */
   {const m=panes[0]&&panes[0].children[0].material,ins=cam.position.z<7.05;if(m&&m.userData.ins!==ins){m.userData.ins=ins;m.opacity=ins?.82:.12;m.color.set(ins?0xeadfd4:0xa9b8bb);m.roughness=ins?.6:.02;m.envMapIntensity=ins?.3:1.4}}
   if(GIFT&&!RM){GIFT.rotation.y=Math.sin(time*.6)*.42;GIFT.position.y=1.42+Math.sin(time*1.1)*.02}BILL.forEach(m=>{m.rotation.y=Math.atan2(cam.position.x-m.position.x,cam.position.z-m.position.z)});
-  tourTick(dt);hintTick();tags3d(dt);videoFor(state==='focus'&&isProduct(focus.w)&&focus.w.ph?focus.w:null);coifTick();
+  tourTick(dt);hintTick();tags3d(dt);exitTick();videoFor(state==='focus'&&isProduct(focus.w)&&focus.w.ph?focus.w:null);coifTick();
   /* B8: the busts turn slowly, like the nails, so the wig shows its sides */
   if(!RM)EXTW.forEach((w,i)=>{if(w.hair)w.head.rotation.y=Math.sin(time*.42+i*1.3)*.75});
   EXTW.forEach(w=>{if(w.ht!=null){w.ht=Math.min(1,w.ht+dt*2.2);w.hm.color.copy(w.from).lerp(w.hc,ease(w.ht));if(w.ht>=1)w.ht=null}});
@@ -1639,6 +1647,20 @@ function tags3d(dt){const W=innerWidth,H=innerHeight,busy=fading||state==='enter
   cand.splice(0,cand.length,...cand.filter(k=>k.r&&placed.includes(k.r)));
   {const zk=pulseZone();if(zk&&!PULSED.has(zk)&&!pulseEl&&cand.length&&!tourOn&&!hint&&!fading){PULSED.add(zk);const e=cand[0].el;e.classList.add('pulse');pulseEl=e;setTimeout(()=>{e.classList.remove('pulse');pulseEl=null},3400)}}
   MKS.forEach(k=>{const on=cand.includes(k);k.el.hidden=!on;if(!on)return;k.el.classList.toggle('rev',k.p.x>W*.6);k.el.style.setProperty('--lift',(k.lift||0)+'px');k.el.style.transform=`translate3d(${k.p.x}px,${k.p.y}px,0)`})}
+
+/* 7 déc.: turn towards the way you came in, and a big « Sortir » comes in front of you.
+   Hall → the street; a corridor → the hall; the spa → the Nails corridor (one level back, named) */
+const EXITS={hall:{at:V(0,1.3,7.3),t:'Sortir',go:()=>goOut()},nails:{at:V(NX.c,1.3,.2),t:'Sortir du couloir Nails',go:()=>toHall()},
+  ext:{at:V(EX.c,1.3,.2),t:'Sortir du couloir Hair',go:()=>toHall()},spa:{at:V(NX.l,1.3,SPD),t:'Sortir du spa',go:()=>setFocus(WOV.nails)}};
+let exitOn=false,exitK=null;const exD=V(0,0,0),exF=V(0,0,0);
+function exitTick(){const b=$('bigexit');let k=null;
+  if(!fading&&!tourOn&&!spaOn&&(state==='free'||(state==='focus'&&focus.w.overview)))k=wing||(state==='free'?'hall':null);
+  const e=k&&EXITS[k];let on=false;
+  if(e){cam.getWorldDirection(exF);exF.y=0;exD.subVectors(e.at,cam.position);exD.y=0;
+    if(exD.length()>.6&&exF.lengthSq()>1e-6)on=exF.normalize().dot(exD.normalize())>Math.cos(exitOn&&exitK===k?.7:.52)}   /* ~30° to appear, ~40° to go */
+  if(on&&exitK!==k){exitK=k;b.lastElementChild.textContent=e.t}
+  if(on!==exitOn){exitOn=on;b.classList.toggle('on',on);b.tabIndex=on?0:-1;b.setAttribute('aria-hidden',on?'false':'true')}}
+$('bigexit').onclick=()=>{if(!exitOn||!exitK)return;lastInput=time;const e=EXITS[exitK];exitOn=false;$('bigexit').classList.remove('on');e.go()};
 
 /* ================= boot ================= */
 window.__gal={giftStyle:x=>{GIFTSTYLE=x;giftDeco(GIFT,x)},coif:()=>coifV?[coifV.readyState,coifV.error&&coifV.error.code,coifV.videoWidth,COIFMR.material.type]:null,recipe:(i,r)=>applyRecipe(NAILS[i],r,true),finishEnter:()=>{enterT=.999},pose:(x,z,y,p)=>{state='free';focus=null;cam.position.set(x,EYE,z);goal.copy(cam.position);yaw=yawT=y;pitch=pitchT=p;wing=wingAt(cam.position);moved=true;ui()},tour:i=>tourShow(i),closeTour:()=>closeTour(),bar:i=>setFocus(i==null?BARW:DRINKS[i]),get wing(){return wing},items:()=>destItems(state==='focus'?focus.w:null).length,mk:()=>MKS.filter(k=>!NAILS.includes(k.w)&&!k.w.gm).map(k=>{const p=proj(k.at,V(0,0,0));return k.w.name+':'+Math.round(p.x)+','+Math.round(p.y)+(p.back?'B':'')+(k.vis?'':' occ')+(k.el.hidden?' hid':'')}).join(' | '),hall:()=>toHall(),out:()=>goOut(),get state(){return state},get pos(){return cam.position},enter,enterWing,setFocus:i=>setFocus((wing==='ext'?EXTW:NAILS)[i]),alcove:i=>setFocus(ALC[i]),hair:(i,c)=>pickColor(EXTW[i],c),setColor:(i,c)=>setColor(NAILS[i],c),walkTo:(x,z)=>goal.set(x,EYE,z),look:(y,p)=>{yawT=y;pitchT=p}};
