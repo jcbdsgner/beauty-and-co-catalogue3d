@@ -720,7 +720,7 @@ const lin=h=>new T.Color(h).convertSRGBToLinear();
 /* ---------- finishes: see catalogue-immersif/FINITIONS-NAILS.md ----------
    a nail = one base mesh (the effect) + one decoration layer on top (motif and French tip, drawn on a canvas)
    recipe r = {fx:'simple'|'gloss'|'chrome'|'cateye', col, motif, tip} */
-const FRENCH_BASE='#e2aea6';
+const FRENCH_BASE='#d9aeac';   /* 7 déc.: the nude rosé of the salon's tips */
 let STUDIO_DARK=null;
 function studioDark(){if(STUDIO_DARK)return STUDIO_DARK;const pm=new T.PMREMGenerator(R),es=new T.Scene();
   es.add(new T.Mesh(new T.BoxGeometry(10,10,10),new T.MeshBasicMaterial({color:0x0b0808,side:T.BackSide})));
@@ -758,37 +758,69 @@ function effMat(w,fx){if(w.mats[fx])return w.mats[fx];const env=studioEnv();let 
 /* decoration layer: motif and French tip on a transparent canvas (u across, v from base to tip; v=1 is the top row) */
 const MOTIFS=[['aucun','Aucun'],['points','Points dorés'],['fleurs','Fleurs'],['lignes','Lignes fines'],['coeurs','Cœurs'],['marbre','Marbre'],['or','Feuille d’or']];
 const DECO={};
-function decoTex(r){const key=[r.motif,r.tip,r.col].join('|');if(DECO[key])return DECO[key];const[c,g]=cnv(256,512);
-  const acc=lum(r.col)>.55?'#8e0f1f':'#f6efe8',gold='#d9b46a',M=r.motif;seed=17;
+function decoTex(r){const key=[r.motif,r.tip,r.col,r.spark].join('|');if(DECO[key])return DECO[key];const[c,g]=cnv(256,512);
+  /* canvas: x across the nail, y from the free edge (top) to the cuticle (bottom). 7 déc.: motifs and French tips from the salon's photos */
+  const light=lum(r.col)>.55,gold='#d9b46a',M=r.motif;seed=17;
   const dots=(a,col)=>{g.fillStyle=col;a.forEach(([x,y,R])=>{g.beginPath();g.arc(x,y,R,0,Math.PI*2);g.fill()})};
-  if(M==='points')dots([[94,246,15],[154,302,11],[110,360,8],[166,206,7]],gold);
-  if(M==='fleurs')[[90,258,38],[170,338,26],[108,404,17]].forEach(([x,y,R])=>{g.fillStyle=acc;for(let k=0;k<5;k++){const a=k/5*Math.PI*2;g.beginPath();g.ellipse(x+Math.cos(a)*R*.55,y+Math.sin(a)*R*.55,R*.44,R*.28,a,0,Math.PI*2);g.fill()}dots([[x,y,R*.22]],gold)});
-  if(M==='lignes'){g.strokeStyle=gold;g.lineCap='round';[[3,40,430,220,150],[3,74,476,250,214],[1.5,20,384,196,112]].forEach(([lw,a,b,x,y])=>{g.lineWidth=lw;g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.stroke()})}
-  if(M==='coeurs'){g.fillStyle=acc;[[98,250,30],[164,334,21],[114,396,14]].forEach(([x,y,s])=>{g.beginPath();g.moveTo(x,y+s*.9);g.bezierCurveTo(x-s*1.4,y-s*.1,x-s*.6,y-s*1.1,x,y-s*.35);g.bezierCurveTo(x+s*.6,y-s*1.1,x+s*1.4,y-s*.1,x,y+s*.9);g.fill()})}
-  if(M==='marbre'){g.strokeStyle=lum(r.col)>.55?'rgba(90,70,70,.5)':'rgba(255,250,245,.72)';g.lineJoin='round';for(let k=0;k<5;k++){g.lineWidth=1+rnd()*2.4;g.beginPath();let x=rnd()*256,y=530;g.moveTo(x,y);while(y>-20){x+=rnd()*46-23;y-=26+rnd()*44;g.lineTo(x,y)}g.stroke()}}
-  if(M==='or'){g.fillStyle=gold;for(let k=0;k<28;k++){const x=36+rnd()*184,y=110+rnd()*310,R=3+rnd()*9;g.beginPath();for(let j=0;j<5;j++){const a=j/5*Math.PI*2+rnd();g[j?'lineTo':'moveTo'](x+Math.cos(a)*R*(.6+rnd()*.6),y+Math.sin(a)*R*(.6+rnd()*.6))}g.fill()}}
-  if(r.tip){g.save();g.filter='blur(1px)';g.fillStyle=r.tip;g.beginPath();g.moveTo(0,0);g.lineTo(256,0);   /* French: the smile line dips toward the sides */
-    for(let x=256;x>=0;x-=8){const u=x/128-1,v=.8-.12*u*u;g.lineTo(x,(1-v)*512)}g.closePath();g.fill();g.restore()}
+  const specks=(n,y0,y1,cols,rmax,fade)=>{for(let k=0;k<n;k++){const y=y0+Math.pow(rnd(),fade||1)*(y1-y0),x=rnd()*256;g.globalAlpha=.55+rnd()*.45;g.fillStyle=cols[k%cols.length];g.beginPath();g.arc(x,y,.6+rnd()*rmax,0,Math.PI*2);g.fill()}g.globalAlpha=1};
+  const tortoise=(clip)=>{g.save();if(clip)clip();g.fillStyle='rgba(176,90,28,.92)';g.fillRect(0,0,256,512);for(let k=0;k<26;k++){const x=rnd()*256,y=rnd()*512,R=8+rnd()*22;const gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,'rgba(30,10,4,.95)');gr.addColorStop(1,'rgba(60,22,8,0)');g.fillStyle=gr;g.beginPath();g.ellipse(x,y,R,R*(.6+rnd()*.6),rnd()*3,0,Math.PI*2);g.fill()}g.restore()};
+  const smile=(v0,k)=>{g.beginPath();g.moveTo(0,0);g.lineTo(256,0);for(let x=256;x>=0;x-=8){const u=x/128-1,v=v0-k*u*u;g.lineTo(x,(1-v)*512)}g.closePath()};
+  if(r.spark)specks(420,0,512,['#ffffff','#ffd9e0','#f3c9a0'],1.4);
+  if(M==='strass'){[[108,322,24],[160,378,18],[90,396,14],[150,292,13],[190,340,11],[124,438,11],[70,340,9],[200,410,8]].forEach(([x,y,R],i)=>{const gr=g.createRadialGradient(x-R*.3,y-R*.3,1,x,y,R);gr.addColorStop(0,'#ffffff');gr.addColorStop(.45,['#d9e8ff','#ffd6ec','#e9e0ff'][i%3]);gr.addColorStop(1,'#8a90a8');g.fillStyle=gr;g.beginPath();g.arc(x,y,R,0,Math.PI*2);g.fill();g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=1;g.stroke()})}
+  if(M==='paillettes')specks(1800,0,360,['#e8c070','#ffffff','#c99aa8','#b8a0e0','#f6e3b0'],3.2,2.4);
+  if(M==='pois'){specks(260,0,512,['#f3d9a0','#ffffff'],1.2);const col=light?'#6a0f1f':'#f6efe8';const pts=[];for(let y=70;y<480;y+=62)for(let x=(y/62)%2?52:92;x<240;x+=82)pts.push([x+rnd()*10,y+rnd()*10,7]);dots(pts,col)}
+  if(M==='noeud'){const x=128,y=150,gr=g.createLinearGradient(x-60,y-30,x+60,y+30);gr.addColorStop(0,'#f6dca0');gr.addColorStop(.5,'#c9953e');gr.addColorStop(1,'#f3d48c');g.fillStyle=gr;g.strokeStyle='#9a6a22';g.lineWidth=3;
+    [[-1],[1]].forEach(([s])=>{g.beginPath();g.moveTo(x,y);g.lineTo(x+s*62,y-34);g.lineTo(x+s*62,y+34);g.closePath();g.fill();g.stroke()});
+    g.beginPath();g.moveTo(x-6,y+8);g.lineTo(x-26,y+70);g.lineTo(x-10,y+64);g.closePath();g.fill();g.beginPath();g.moveTo(x+6,y+8);g.lineTo(x+26,y+70);g.lineTo(x+10,y+64);g.closePath();g.fill();
+    specks(120,y-34,y+34,['#ffffff','#dfe9ff'],1.6);dots([[x,y,11]],'#fff8e8')}
+  if(M==='ruban'){g.strokeStyle='#9e1020';g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(150,0);g.lineTo(150,512);g.moveTo(0,300);g.lineTo(256,300);g.stroke();
+    g.lineWidth=5;[[-1],[1]].forEach(([s])=>{g.beginPath();g.ellipse(150+s*28,286,28,14,s*.5,0,Math.PI*2);g.stroke()});g.beginPath();g.moveTo(150,300);g.lineTo(120,360);g.moveTo(150,300);g.lineTo(184,356);g.stroke()}
+  if(M==='volutes'){g.strokeStyle='#ffffff';g.lineCap='round';[[9,[[40,512],[30,380],[120,300],[90,170],[160,40]]],[6,[[120,512],[150,400],[80,300],[150,200],[110,0]]],[5,[[220,512],[200,420],[230,300],[180,180],[230,60]]]].forEach(([lw,P])=>{g.lineWidth=lw;g.beginPath();g.moveTo(...P[0]);for(let k=1;k<P.length-1;k++){const m=[(P[k][0]+P[k+1][0])/2,(P[k][1]+P[k+1][1])/2];g.quadraticCurveTo(P[k][0],P[k][1],m[0],m[1])}g.lineTo(...P[P.length-1]);g.stroke()})}
+  if(M==='ecaille')tortoise();
+  if(M==='fleur'){const x=124,y=190;g.fillStyle='#ffffff';for(let k=0;k<5;k++){const a=-Math.PI/2+k/5*Math.PI*2;g.beginPath();g.ellipse(x+Math.cos(a)*44,y+Math.sin(a)*44,48,15,a,0,Math.PI*2);g.fill()}dots([[x,y,10]],'#f3e0b0')}
+  if(M==='contour'){const gr=g.createLinearGradient(0,0,256,512);gr.addColorStop(0,'#a87b2a');gr.addColorStop(.5,'#f3d98a');gr.addColorStop(1,'#b8862e');g.strokeStyle=gr;g.lineWidth=7;g.beginPath();g.roundRect(18,22,220,470,[110,110,60,60]);g.stroke()}
+  if(r.tip){const T2=r.tip,clip=()=>{smile(.8,.12);g.clip()};g.save();g.filter='blur(.6px)';
+    if(T2==='liseret'){g.save();smile(.86,.1);g.clip();g.fillStyle='#b3121f';g.fillRect(0,0,256,512);g.restore();g.save();smile(.92,.1);g.clip();g.globalCompositeOperation='destination-out';g.fillRect(0,0,256,512);g.restore()}
+    else if(T2==='ecaille')tortoise(clip);
+    else{clip();g.fillStyle={blanc:'#ffffff',argent:'#c9cbd2',orpail:'#d2a03c',pois:'#a3122a',or:'#d4a940'}[T2]||T2;g.fillRect(0,0,256,512);
+      if(T2==='or'){const gr=g.createLinearGradient(0,0,256,120);gr.addColorStop(0,'#a87b2a');gr.addColorStop(.5,'#f6e09a');gr.addColorStop(1,'#b8862e');g.fillStyle=gr;g.fillRect(0,0,256,512)}
+      if(T2==='argent')specks(700,0,150,['#ffffff','#9aa0ad','#e6e8ee'],1.8);
+      if(T2==='orpail')specks(700,0,150,['#fff6d0','#b07a20','#f3d98a'],1.8);
+      if(T2==='pois')dots([[50,40,8],[110,26,8],[170,44,8],[220,24,7],[80,84,7],[146,90,7],[206,78,6],[26,96,5]],'#ffffff')}
+    g.restore()}
   return DECO[key]=tex(c)}
 function nailRig(w){w.mats={};w.colT=new T.Color();w.band=new T.Color();w.bandT=new T.Color();
   w.nail=new T.Mesh(NAILGEO,effMat(w,'simple'));w.nm=w.nail.material;w.nail.castShadow=true;
   w.deco=new T.Mesh(NAILGEO,new T.MeshPhysicalMaterial({transparent:true,roughness:.32,clearcoat:.5,clearcoatRoughness:.05,envMap:studioEnv(),envMapIntensity:.6,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,depthWrite:false,side:T.DoubleSide}));
   w.deco.renderOrder=1;w.deco.visible=false;w.nail.add(w.deco);return w.nail}
 function applyRecipe(w,r,now){w.r={...r};const m=effMat(w,r.fx);if(w.nail.material!==m){w.nail.material=m;w.nm=m;m.color.copy(w.colT)}
-  if(r.fx==='cateye'){w.colT.copy(lin(mixc(r.col,'#000000',.35)));w.bandT.copy(lin(mixc(r.col,'#ffc9b8',.55))).multiplyScalar(1.3)}else w.colT.copy(lin(r.col));
-  const d=(r.motif&&r.motif!=='aucun')||r.tip;w.deco.visible=!!d;if(d){w.deco.material.map=decoTex(r);w.deco.material.needsUpdate=true}
+  if(r.fx==='cateye'){const ce=CATE[r.col];if(ce){w.colT.copy(lin(ce[0]));w.bandT.copy(lin(ce[1])).multiplyScalar(1.3)}else{w.colT.copy(lin(mixc(r.col,'#000000',.35)));w.bandT.copy(lin(mixc(r.col,'#ffc9b8',.55))).multiplyScalar(1.3)}}else w.colT.copy(lin(r.col));
+  const d=(r.motif&&r.motif!=='aucun')||r.tip||r.spark;w.deco.visible=!!d;if(d){w.deco.material.map=decoTex(r);w.deco.material.needsUpdate=true}
   if(now){w.nm.color.copy(w.colT);w.band.copy(w.bandT)}}
 /* B10: on the French, an extra finish goes over the nude-rosé part only; the tip stays as it is */
 const FRENCH_OVER={chrome:{fx:'chrome',col:'#e9c6cf'},cateye:{fx:'cateye',col:'#e2aea6'},art:{fx:'gloss',col:FRENCH_BASE,motif:'fleurs'}};
 /* v36: every nail combines a finish, a colour and a decor (French tip or one of the motifs); the five plinths are only starting looks */
 const NFIN=[['gloss','Simple'],['chrome','Chrome'],['cateye','Cat eye']];
-const NPAL={gloss:['#c99a86',FRENCH_BASE,'#e9b8c0','#efe3da','#a3122a','#5a1323','#171313'],chrome:['#e9c6cf','#b9c8e6','#d9b26a','#c9c9cf'],cateye:['#8e0f1f','#4b0f2a','#5a3a8a','#0f4a3a']};
-const NDEC=[['','Aucun'],['french','French'],['points','Points'],['fleurs','Fleurs'],['marbre','Marbre'],['coeurs','Cœurs'],['or','Feuille d’or'],['lignes','Lignes']];
-const NTIP=[['#ffffff','Blanc'],['#a3122a','Rouge'],['#171313','Noir'],['#d9b46a','Or']];   /* v37: the French tip colour is back */
-const NSTART={simple:['gloss',4,''],chrome:['chrome',0,''],cateye:['cateye',0,''],french:['gloss',1,'french'],art:['gloss',4,'points']};
+/* 7 déc.: every option below comes from the salon's own photos (Drive « nails », sources-nails-options/) */
+const NPAL={gloss:[FRENCH_BASE,'#b9958e','#c8121c','#9b0f1f','#c43a34','#5e0c17','#3b0c14','#3d1630','#20101c'],
+  chrome:['#e6d6cc','#c08f9c','#7a63c9','#c3a052'],
+  cateye:['#15161a','#8a6a5a','#2a1510','#6a7078','#6a0a0e','#b03a50','#d9dde2','#e6c4b4','#7a5048']};
+const SPARK=new Set(['#c43a34','#3d1630']);   /* the two shimmer lacquers of the Simple tips */
+/* cat eye: [base, light band] measured on the photos (black with a silver band, red with a bright red band…) */
+const CATE={'#15161a':['#15161a','#dfe4ec'],'#8a6a5a':['#7a5a4c','#f0c8a8'],'#2a1510':['#24120d','#c08458'],'#6a7078':['#5c626b','#e4ecf6'],
+  '#6a0a0e':['#4e0507','#ff3a34'],'#b03a50':['#902a3e','#ffa4b4'],'#d9dde2':['#c9ced6','#ffffff'],'#e6c4b4':['#d9b2a2','#fff1e0'],'#7a5048':['#5e3e38','#f0bfa6']};
+const NDEC=[['','Aucun'],['french','French'],['strass','Strass'],['paillettes','Paillettes'],['pois','Pois'],['noeud','Nœud bijou'],['ruban','Ruban cadeau'],['volutes','Volutes'],['ecaille','Écaille'],['fleur','Fleur blanche'],['contour','Contour or']];
+const NTIP=[['blanc','Blanc'],['argent','Paillettes argent'],['orpail','Paillettes or'],['pois','Rouge à pois'],['liseret','Liseré rouge'],['ecaille','Écaille'],['or','Or métallisé']];
+const TIPCSS={blanc:'#ffffff',argent:'radial-gradient(circle at 30% 30%,#fff 0 8%,transparent 9%),radial-gradient(circle at 70% 60%,#fff 0 6%,transparent 7%),#c9cbd2',
+  orpail:'radial-gradient(circle at 35% 35%,#fff6d0 0 8%,transparent 9%),radial-gradient(circle at 65% 65%,#fff6d0 0 6%,transparent 7%),#d2a03c',
+  pois:'radial-gradient(circle at 35% 40%,#fff 0 14%,transparent 15%),radial-gradient(circle at 68% 66%,#fff 0 12%,transparent 13%),#a3122a',
+  liseret:'linear-gradient(#ead5d6 0 55%,#b3121f 56% 72%,#ead5d6 73%)',ecaille:'radial-gradient(circle at 35% 40%,#2a0f06 0 18%,transparent 20%),radial-gradient(circle at 70% 70%,#3a1508 0 14%,transparent 16%),#b05a1c',
+  or:'linear-gradient(135deg,#a87b2a,#f3d98a 50%,#b8862e)'};
+const NSTART={simple:['gloss',2,''],chrome:['chrome',0,''],cateye:['cateye',0,''],french:['gloss',0,'french'],art:['gloss',0,'noeud']};
 function nailInit(w){const st=NSTART[w.f];w.fin=st[0];w.ci=st[1];w.dec=st[2];w.ti=0;w.c=NPAL[w.fin];w.sel=w.ci}
 function poseRecipe(w,i){if(i!=null&&i>=0){w.ci=i;w.sel=i}const col=NPAL[w.fin][w.ci],d=w.dec;
-  return{fx:w.fin==='gloss'?(d?'gloss':'simple'):w.fin,col,...(d==='french'?{tip:NTIP[w.ti||0][0]}:d?{motif:d}:{})}}
+  const sp=w.fin==='gloss'&&SPARK.has(col);
+  return{fx:w.fin==='gloss'?(d||sp?'gloss':'simple'):w.fin,col,...(sp?{spark:1}:{}),...(d==='french'?{tip:NTIP[w.ti||0][0]}:d?{motif:d}:{})}}
 function setTip(w,i){if(w.ti===i)return;w.ti=i;nailLook(w,w.ci,false)}
 function setFin(w,f){if(w.fin===f)return;w.fin=f;w.c=NPAL[f];w.ci=0;w.sel=0;nailLook(w,w.ci,false)}
 function setDec(w,d){if(w.dec===d)return;w.dec=d;nailLook(w,w.ci,false)}
@@ -796,7 +828,7 @@ const nailDesc=w=>NFIN.find(x=>x[0]===w.fin)[1]+(w.dec?' · '+NDEC.find(x=>x[0]=
 const swCss=(fin,col)=>fin==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:fin==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:col;
 function nailLook(w,i,now){applyRecipe(w,poseRecipe(w,i),now)}
 /* a single 3D nail (no plinth), e.g. for a shop window: makeNail('cateye','#8e0f1f') returns a Mesh, about 23 cm tall once scaled 1.35 */
-function makeNail(f,col){const w={f,c:[col]};const n=nailRig(w);applyRecipe(w,f==='art'?{fx:'gloss',col,motif:'points'}:f==='french'?{fx:'gloss',col:FRENCH_BASE,tip:col}:{fx:f,col},true);return n}
+function makeNail(f,col){const w={f,c:[col]};const n=nailRig(w);applyRecipe(w,f==='art'?{fx:'gloss',col,motif:'noeud'}:f==='french'?{fx:'gloss',col:FRENCH_BASE,tip:col}:{fx:f,col},true);return n}
 function buildWork(w){const g=new T.Group();g.position.set(w.side>0?NX.l:NX.r,0,w.z);g.rotation.y=w.side>0?Math.PI/2:-Math.PI/2;S.add(g);
   /* lacquered plinth with a brass cap, against the rose wall; tall enough to bring the nail to eye level (about 1.5 m) */
   /* B1: wider plinth, a nail almost twice as big, and a soft halo on the wall behind it, so every finish reads from the wing entrance */
@@ -1388,7 +1420,7 @@ function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
     const R={fin:['Finition',NFIN.map(x=>x[1]),NFIN.findIndex(x=>x[0]===w.fin),i=>setFin(w,NFIN[i][0])],
       col:['Couleur',w.c.map((c,i)=>({sw:swCss(w.fin,c),lab:'Couleur '+(i+1)})),w.ci,i=>setColor(w,i)],
       dec:['Décor',NDEC.map(x=>x[1]),NDEC.findIndex(x=>x[0]===w.dec),i=>setDec(w,NDEC[i][0])],
-      tip:['Pointe',NTIP.map(([c,n])=>({sw:c,lab:'Pointe '+n.toLowerCase()})),w.ti||0,i=>setTip(w,i)],
+      tip:['Pointe',NTIP.map(([c,n])=>({sw:TIPCSS[c],lab:'Pointe '+n.toLowerCase()})),w.ti||0,i=>setTip(w,i)],
       shape:['Forme',SHAPES.map(x=>x[1]),SHAPES.findIndex(x=>x[0]===w.shape),i=>{w.shape=SHAPES[i][0];nailShape(w)}],
       len:['Longueur',NLEN.map(x=>x[1]),NLEN.findIndex(x=>x[0]===w.len),i=>{w.len=NLEN[i][0];nailShape(w)}]};
     /* computer: every row in the left panel; phone: tabs, one row at a time, so the nail stays in view */
@@ -1720,7 +1752,7 @@ $('spagate').onclick=()=>{lastInput=time;$('spagate').classList.remove('on');ent
 $('bigexit').onclick=()=>{if(!exitOn||!exitK)return;lastInput=time;const e=EXITS[exitK];exitOn=false;$('bigexit').classList.remove('on');e.go()};
 
 /* ================= boot ================= */
-window.__gal={atelier:()=>setFocus(ATW),giftStyle:x=>{GIFTSTYLE=x;giftDeco(GIFT,x)},coif:()=>coifV?[coifV.readyState,coifV.error&&coifV.error.code,coifV.videoWidth,COIFMR.material.type]:null,recipe:(i,r)=>applyRecipe(NAILS[i],r,true),finishEnter:()=>{enterT=.999},pose:(x,z,y,p)=>{state='free';focus=null;cam.position.set(x,EYE,z);goal.copy(cam.position);yaw=yawT=y;pitch=pitchT=p;wing=wingAt(cam.position);moved=true;ui()},tour:i=>tourShow(i),closeTour:()=>closeTour(),bar:i=>setFocus(i==null?BARW:DRINKS[i]),get wing(){return wing},items:()=>destItems(state==='focus'?focus.w:null).length,mk:()=>MKS.filter(k=>!NAILS.includes(k.w)&&!k.w.gm).map(k=>{const p=proj(k.at,V(0,0,0));return k.w.name+':'+Math.round(p.x)+','+Math.round(p.y)+(p.back?'B':'')+(k.vis?'':' occ')+(k.el.hidden?' hid':'')}).join(' | '),hall:()=>toHall(),out:()=>goOut(),get state(){return state},get pos(){return cam.position},enter,enterWing,setFocus:i=>setFocus((wing==='ext'?EXTW:NAILS)[i]),alcove:i=>setFocus(ALC[i]),hair:(i,c)=>pickColor(EXTW[i],c),setColor:(i,c)=>setColor(NAILS[i],c),walkTo:(x,z)=>goal.set(x,EYE,z),look:(y,p)=>{yawT=y;pitchT=p}};
+window.__gal={atelier:()=>setFocus(ATW),nail:(fin,i,dec,ti)=>{const w=ATW;w.fin=fin;w.c=NPAL[fin];w.dec=dec||'';w.ti=ti||0;nailLook(w,i,true);ui();return [w.r,w.nail.material.type,w.nm.color.getHexString(),w.deco.visible]},giftStyle:x=>{GIFTSTYLE=x;giftDeco(GIFT,x)},coif:()=>coifV?[coifV.readyState,coifV.error&&coifV.error.code,coifV.videoWidth,COIFMR.material.type]:null,recipe:(i,r)=>applyRecipe(NAILS[i],r,true),finishEnter:()=>{enterT=.999},pose:(x,z,y,p)=>{state='free';focus=null;cam.position.set(x,EYE,z);goal.copy(cam.position);yaw=yawT=y;pitch=pitchT=p;wing=wingAt(cam.position);moved=true;ui()},tour:i=>tourShow(i),closeTour:()=>closeTour(),bar:i=>setFocus(i==null?BARW:DRINKS[i]),get wing(){return wing},items:()=>destItems(state==='focus'?focus.w:null).length,mk:()=>MKS.filter(k=>!NAILS.includes(k.w)&&!k.w.gm).map(k=>{const p=proj(k.at,V(0,0,0));return k.w.name+':'+Math.round(p.x)+','+Math.round(p.y)+(p.back?'B':'')+(k.vis?'':' occ')+(k.el.hidden?' hid':'')}).join(' | '),hall:()=>toHall(),out:()=>goOut(),get state(){return state},get pos(){return cam.position},enter,enterWing,setFocus:i=>setFocus((wing==='ext'?EXTW:NAILS)[i]),alcove:i=>setFocus(ALC[i]),hair:(i,c)=>pickColor(EXTW[i],c),setColor:(i,c)=>setColor(NAILS[i],c),walkTo:(x,z)=>goal.set(x,EYE,z),look:(y,p)=>{yawT=y;pitchT=p}};
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);R.render(S,cam)}catch(e){console.error(e);throw e}requestAnimationFrame(loop)}
 const logoP=new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('logo'));i.src='logo.svg'});
