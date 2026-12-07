@@ -1591,6 +1591,8 @@ function tags(){const box=$('tags');
   SPAW.forEach(w=>add(w,0,2.15,.03,w.name));
   /* B19: « Bar Beauty » marker; touching it walks you to the little table and looks at the cocktail */
   if(BAR&&BARW)add({name:'Bar Beauty',bar:true,g:BAR,far:true,act:()=>setFocus(BARW)},0,1.45,0,'Bar Beauty');
+  /* 7 déc.: « + Spa » on the gold curtain, seen from the Nails corridor entrance; touching it goes straight to the spa (film the first time) */
+  {const g=new T.Group();g.position.set(NX.l+.2,0,SPD);g.rotation.y=Math.PI/2;S.add(g);g.updateMatrixWorld(true);add({name:'Spa',spaDoor:true,g,far:true,act:()=>enterWing('spa')},0,1.55,0,'Spa')}
   if(STATION)add({name:'Coiffure',coif:true,g:STATION,act:openCoif,center:STATION.position},0,2.2,.06,'Coiffure');
   EXTW.forEach(w=>w.hair?add(w,0,1.55,.3,'Les couleurs'):add(w,0,1.78,.03,w.name));
   /* from the corridor, each alcove opening carries the name of its range */
