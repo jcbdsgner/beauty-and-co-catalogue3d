@@ -256,6 +256,7 @@ body.panel #navl #exit{position:fixed;top:calc(14px + env(safe-area-inset-top,0p
 <button id="coifL" class="ic coifa" type="button" hidden aria-label="Coiffure précédente"><i class="glass"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></i></button>
 <button id="coifR" class="ic coifa" type="button" hidden aria-label="Coiffure suivante"><i class="glass"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i></button>
 <script src="vendor/three-r187.js"></script>
+<script src="vendor/gltf-loader-r187.js"></script>
 <script src="cocktails/cocktails.js"></script>
 <script src="sapin/sapin.js"></script>
 <script>
@@ -365,6 +366,22 @@ const NAILS=[
   {name:'Cat eye',f:'cateye',side:1,z:-10.6,c:['#8e0f1f','#4b0f2a','#5a3a8a','#0f4a3a']},
   {name:'French',f:'french',side:-1,z:-13.6,c:['#ffffff','#a3122a','#171313','#d9b46a']},
   {name:'Nail art',f:'art',side:1,z:-14.6,c:ART.map(a=>a.col)}];
+/* 7 déc. (user): the Nail art plinth shows the salon's 10 real nail arts, modelled in Blender from the Drive photos
+   (nail-art-3d/build_nail.py → nails-art/nail-art-NN.glb); one thumbnail per design in the swatch row, no shape or length */
+const NART=['Paillettes et pois noirs','Fleur blanche','Contour or','Dégradé rose gold','Strass','Pois bordeaux','French rouge et nœud bijou','Ruban cadeau','Volutes blanches','Écaille']
+  .map((n,i)=>{const k=String(i+1).padStart(2,'0');return{n,u:'nails-art/nail-art-'+k+'.glb',t:'nails-art/thumb-'+k+'.webp'}});
+const ARTSTART=6,ARTC={};
+function artGet(i){return ARTC[i]||(ARTC[i]=fetch(NART[i].u).then(r=>{if(!r.ok)throw new Error('nail art '+i);return r.arrayBuffer()})
+  .then(b=>new Promise((res,rej)=>new window.THREE_GLTFLoader().parse(b,'',g=>res(g.scene),rej))).then(sc=>{
+    /* glTF: tip toward -Z, top toward +Y, 1 unit = 1 m → stand it up like the procedural nail (tip up, facing +Z), same width (.086) */
+    const h=new T.Group();sc.rotation.x=Math.PI/2;h.add(sc);h.scale.setScalar(6.6);h.position.y=-.17*.45;
+    h.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;const m=o.material;if(!m)return;m.envMap=studioEnv();m.envMapIntensity=.9;
+      /* crystals: a mirror-backed look instead of real transmission (one less render pass on the salon iPad) */
+      if(m.transmission>0){m.transmission=0;m.metalness=.85;m.roughness=.04}m.needsUpdate=true});
+    return h}))}
+function artShow(w,i){w.artWant=i;return artGet(i).then(h=>{if(w.artWant!==i)return;
+    if(w.artObj){w.ng.remove(w.artObj);w.artObj.traverse(o=>{const k=targets.indexOf(o);if(k>=0)targets.splice(k,1)})}
+    w.artObj=h;w.ng.add(h);w.nail.visible=false;h.traverse(o=>{if(o.isMesh){o.userData={type:'work',w};targets.push(o)}})}).catch(e=>console.warn(e))}
 /* 7 déc.: the « Atelier », a manicure table against the left wall of the Nails corridor; its nail is the only one with the full panel
    (finish, colour, decor, shape, length). The five plinths keep only colour and size, at the bottom of the screen */
 const ATZ=-7.1,ATW={name:'Atelier',f:'simple',side:1,z:ATZ,atelier:true,wing:'nails'};
@@ -873,6 +890,7 @@ function buildWork(w){const g=new T.Group();g.position.set(w.side>0?NX.l:NX.r,0,
   const ng=new T.Group();ng.position.set(0,1.52,.36);ng.scale.setScalar(2.35);g.add(ng);   /* showroom size, readable from the corridor */
   const nail=nailRig(w);ng.add(nail);w.ng=ng;w.tilt={x:-.22,y:0};
   nailInit(w);w.shape='amande';w.len='mi';nailLook(w,w.ci,true);
+  if(w.f==='art'){w.c=NART.map(a=>a.t);w.sel=ARTSTART;WIGQ.push(()=>artShow(w,ARTSTART))}   /* the procedural nail stays until the GLB is there */
   [nail,pl].forEach(o=>{o.userData={type:'work',w};targets.push(o)});
   const an=new T.Group();an.position.z=.36;g.add(an);
   g.updateMatrixWorld(true);w.g=g;w.center=g.localToWorld(V(0,1.52,.36));w.fx=fixture(g,0,1.5,.95);w.sweep=false;
@@ -1423,8 +1441,8 @@ function ui(){setPanel(PMQ.matches&&state==='focus'&&wantsPanel(focus.w),true);c
   crumbs();$('t2').textContent=t2;$('t3').textContent=t3;$('tip').hidden=true;
   const w=state==='focus'&&(focus.w.hair||(focus.w.f&&!focus.w.atelier))?focus.w:null,row=$('sw').firstElementChild;$('sw').hidden=!w;
   if(w&&swFor!==w){swFor=w;row.innerHTML='';(w.hair?HAIR.map(h=>h[1]):w.c).forEach((col,i)=>{const b=document.createElement('button'),dot=document.createElement('i');b.className='chip';b.type='button';
-      dot.style.background=w.f?swCss(w.fin,col):w.f==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:w.f==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:col;
-      b.setAttribute('aria-label',w.hair?HAIR[i][0]:'Couleur '+(i+1));b.appendChild(dot);b.onclick=()=>{lastInput=time;pickColor(w,i);w.picked=1;ui()};row.appendChild(b)})}
+      dot.style.background=w.f==='art'?`center/cover no-repeat url(${col})`:w.f?swCss(w.fin,col):w.f==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:w.f==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:col;
+      b.setAttribute('aria-label',w.hair?HAIR[i][0]:w.f==='art'?NART[i].n:'Couleur '+(i+1));b.appendChild(dot);b.onclick=()=>{lastInput=time;pickColor(w,i);w.picked=1;ui()};row.appendChild(b)})}
   if(w)[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===w.sel));
   document.documentElement.style.setProperty('--swH',w?'60px':'0px');opts();
   {let top=innerHeight;if(state==='focus')['opts','sw'].forEach(id=>{const e=$(id);if(!e.hidden&&e.firstElementChild)top=Math.min(top,e.firstElementChild.getBoundingClientRect().top)});
@@ -1460,7 +1478,7 @@ function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
       len:['Longueur',lensOf(w.shape).map(x=>x[1]),lensOf(w.shape).findIndex(x=>x[0]===w.len),i=>{w.len=lensOf(w.shape)[i][0];nailShape(w)}]};
     /* computer: every row in the left panel; phone: tabs, one row at a time, so the nail stays in view */
     const fr=w.dec==='french';
-    if(!w.atelier)rows=[R.shape,R.len];   /* 7 déc.: a plinth nail: colour (swatch row) and size only */
+    if(!w.atelier)rows=w.f==='art'?[]:[R.shape,R.len];   /* the real nail arts have their own shape */   /* 7 déc.: a plinth nail: colour (swatch row) and size only */
     else if(PANEL)rows=[R.fin,R.col,R.dec].concat(fr?[R.tip]:[],[R.shape,R.len]);
     else{const TB=[['fin','Finition'],['col','Couleur'],['dec','Décor'],['forme','Forme']];
       rows=(optTab==='forme'?[R.shape,R.len]:optTab==='dec'&&fr?[R.dec,R.tip]:[R[optTab]]).concat([['',TB.map(t=>t[1]),TB.findIndex(t=>t[0]===optTab),i=>{optTab=TB[i][0]},'tabs']])}}
@@ -1476,7 +1494,7 @@ function crumbs(){const el=$('t1');el.innerHTML='';const w=state==='focus'?focus
   /* 7 déc. (user): no more « you are here » pill (Hair › Coiffure…): the back and Sortir buttons say where you are.
      Only the name of what you look at stays: a nail look, a product, a hairstyle video */
   let n='',cls='crumbs plain';
-  if(w.f)n=nailDesc(w);
+  if(w.f)n=w.f==='art'?NART[w.sel].n:nailDesc(w);
   else if(w.coif){n=COIFF[coifI][0];cls='crumbs coifname'}
   else if(isProduct(w)||w.hair)n=ALC[GAMMES.indexOf(w.gm)].name+' · '+(w.hair?'Les couleurs':w.name);
   if(!n)return;
@@ -1502,7 +1520,7 @@ function setFocus(w){if(fading){afterFade(()=>setFocus(w));return}FW=w;const f={
   focus=f;state='focus';ui()}
 function exitFocus(){if(state!=='focus')return;focus=null;state='free';goal.copy(cam.position);goal.y=EYE;yawT=yaw-hovX;pitchT=clamp(pitch-hovY,-.45,.45);wing=wingAt(cam.position);ui()}
 function walk(d){lastInput=time;if(state==='outside'){if(d>0)enter();return}if(state==='focus')exitFocus();if(state!=='free')return;if(!moved){moved=true;ui()}const n=Math.max(1,Math.ceil(Math.abs(d)/.1));for(let i=0;i<n;i++)glide(goal,-Math.sin(yawT)*d/n,-Math.cos(yawT)*d/n)}
-function setColor(w,i){if(i===w.sel)return;w.sel=i;nailLook(w,i,false)}
+function setColor(w,i){if(i===w.sel)return;w.sel=i;if(w.f==='art'){artShow(w,i);return}nailLook(w,i,false)}
 const pickColor=(w,i)=>w.hair?setHair(w,i):setColor(w,i);
 const wingOf=w=>w.wing||(NAILS.includes(w)?'nails':'ext');
 function pick(){const hits=ray.intersectObjects(targets.concat(occluders),false);let alc=null;for(const h of hits){if(h.distance>11)break;const u=h.object.userData;if(!u||!u.type)return alc;if(u.type==='alcove'){alc=alc||u;continue}return u}return alc}
@@ -1812,7 +1830,7 @@ $('spagate').onclick=()=>{lastInput=time;$('spagate').classList.remove('on');ent
 $('bigexit').onclick=()=>{if(!exitOn||!exitK)return;lastInput=time;const e=EXITS[exitK];exitOn=false;$('bigexit').classList.remove('on');e.go()};
 
 /* ================= boot ================= */
-window.__gal={giftRot:()=>GIFT&&+GIFT.rotation.y.toFixed(3),prod:(g,n)=>{const gm=GAMMES[g];const w=PROD.get(gm).find(x=>x.name===n);setFocus(w);return !!w},vid:()=>vidEl?[vidCur.gm.k,vidCur.name,vidEl.readyState,vidEl.videoWidth,vidEl.currentTime.toFixed(1)]:null,atelier:()=>setFocus(ATW),nail:(fin,i,dec,ti)=>{const w=ATW;w.fin=fin;w.c=NPAL[fin];w.dec=dec||'';w.ti=ti||0;nailLook(w,i,true);ui();return [w.r,w.nail.material.type,w.nm.color.getHexString(),w.deco.visible]},giftStyle:x=>{GIFTSTYLE=x;giftDeco(GIFT,x)},coif:()=>coifV?[coifV.readyState,coifV.error&&coifV.error.code,coifV.videoWidth,COIFMR.material.type]:null,recipe:(i,r)=>applyRecipe(NAILS[i],r,true),finishEnter:()=>{enterT=.999},pose:(x,z,y,p)=>{state='free';focus=null;cam.position.set(x,EYE,z);goal.copy(cam.position);yaw=yawT=y;pitch=pitchT=p;wing=wingAt(cam.position);moved=true;ui()},tour:i=>tourShow(i),closeTour:()=>closeTour(),bar:i=>setFocus(i==null?BARW:DRINKS[i]),get wing(){return wing},items:()=>destItems(state==='focus'?focus.w:null).length,mk:()=>MKS.filter(k=>!NAILS.includes(k.w)&&!k.w.gm).map(k=>{const p=proj(k.at,V(0,0,0));return k.w.name+':'+Math.round(p.x)+','+Math.round(p.y)+(p.back?'B':'')+(k.vis?'':' occ')+(k.el.hidden?' hid':'')}).join(' | '),hall:()=>toHall(),out:()=>goOut(),get state(){return state},get pos(){return cam.position},enter,enterWing,setFocus:i=>setFocus((wing==='ext'?EXTW:NAILS)[i]),alcove:i=>setFocus(ALC[i]),hair:(i,c)=>pickColor(EXTW[i],c),setColor:(i,c)=>setColor(NAILS[i],c),walkTo:(x,z)=>goal.set(x,EYE,z),look:(y,p)=>{yawT=y;pitchT=p}};
+window.__gal={art:i=>{const w=NAILS.find(x=>x.f==='art');setFocus(w);if(i!=null)setColor(w,i);ui();return [w.sel,!!w.artObj,w.artWant]},giftRot:()=>GIFT&&+GIFT.rotation.y.toFixed(3),prod:(g,n)=>{const gm=GAMMES[g];const w=PROD.get(gm).find(x=>x.name===n);setFocus(w);return !!w},vid:()=>vidEl?[vidCur.gm.k,vidCur.name,vidEl.readyState,vidEl.videoWidth,vidEl.currentTime.toFixed(1)]:null,atelier:()=>setFocus(ATW),nail:(fin,i,dec,ti)=>{const w=ATW;w.fin=fin;w.c=NPAL[fin];w.dec=dec||'';w.ti=ti||0;nailLook(w,i,true);ui();return [w.r,w.nail.material.type,w.nm.color.getHexString(),w.deco.visible]},giftStyle:x=>{GIFTSTYLE=x;giftDeco(GIFT,x)},coif:()=>coifV?[coifV.readyState,coifV.error&&coifV.error.code,coifV.videoWidth,COIFMR.material.type]:null,recipe:(i,r)=>applyRecipe(NAILS[i],r,true),finishEnter:()=>{enterT=.999},pose:(x,z,y,p)=>{state='free';focus=null;cam.position.set(x,EYE,z);goal.copy(cam.position);yaw=yawT=y;pitch=pitchT=p;wing=wingAt(cam.position);moved=true;ui()},tour:i=>tourShow(i),closeTour:()=>closeTour(),bar:i=>setFocus(i==null?BARW:DRINKS[i]),get wing(){return wing},items:()=>destItems(state==='focus'?focus.w:null).length,mk:()=>MKS.filter(k=>!NAILS.includes(k.w)&&!k.w.gm).map(k=>{const p=proj(k.at,V(0,0,0));return k.w.name+':'+Math.round(p.x)+','+Math.round(p.y)+(p.back?'B':'')+(k.vis?'':' occ')+(k.el.hidden?' hid':'')}).join(' | '),hall:()=>toHall(),out:()=>goOut(),get state(){return state},get pos(){return cam.position},enter,enterWing,setFocus:i=>setFocus((wing==='ext'?EXTW:NAILS)[i]),alcove:i=>setFocus(ALC[i]),hair:(i,c)=>pickColor(EXTW[i],c),setColor:(i,c)=>setColor(NAILS[i],c),walkTo:(x,z)=>goal.set(x,EYE,z),look:(y,p)=>{yawT=y;pitchT=p}};
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);R.render(S,cam)}catch(e){console.error(e);throw e}requestAnimationFrame(loop)}
 const logoP=new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('logo'));i.src='logo.svg'});
