@@ -245,7 +245,7 @@ body.panel #navl #exit{position:fixed;top:calc(14px + env(safe-area-inset-top,0p
 <button id="vplay" class="sign" type="button" hidden aria-label="Lire la vidéo"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M8 5v14l11-7z"/></svg><span>Lire la vidéo</span></button>
 <button id="sleepy" class="sign" type="button" hidden aria-label="Découvrir les Sleepy Services"><span>Découvrir les Sleepy Services</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 <button id="gift" class="sign" type="button" hidden aria-label="Le cadeau parfait : offrir une carte cadeau (ouvre le site carte cadeau)"><span>Carte cadeau</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-<div id="tour" hidden><div class="vig"></div><div class="spot" hidden></div><div class="box"><div class="card" role="dialog" aria-label="Visite de la galerie" aria-live="polite"><h2></h2><p></p><div class="act"><button type="button" class="free">Sauter</button><button type="button" class="go">Suivant</button></div></div><nav class="parts" aria-label="Les parties de la galerie"></nav></div></div>
+<div id="tour" hidden><div class="spot" hidden></div><div class="box"><h2></h2><p></p><button class="go"></button><button class="free"></button></div></div>
 <div id="hint" hidden aria-live="polite"><div class="vig"></div><p></p></div>
 <div id="coif" hidden role="dialog" aria-modal="true" aria-label="Coiffures"><h2>Coiffures</h2><div class="strip"></div>
   <div class="nav"><button type="button" class="glass pill" data-d="-1">Précédente</button><button type="button" class="glass pill" data-d="1">Suivante</button><button type="button" class="glass pill" data-x>Fermer</button></div></div>
@@ -722,21 +722,31 @@ function studioEnv(){if(STUDIO)return STUDIO;const pm=new T.PMREMGenerator(R),es
   STUDIO=pm.fromScene(es,.02).texture;return STUDIO}
 /* almond press-on: arched shell with a real thickness, base at y=0, tip at y=L */
 /* B9: four shapes (amande, carré, arrondi, stiletto) and three lengths (court, mi-long, long) */
-const NLEN_M={court:.125,mi:.17,long:.235},NGC={};
-const nailGeo=(shape='amande',len='mi')=>NGC[shape+len]||(NGC[shape+len]=mkNailGeo(shape,NLEN_M[len]));
-function mkNailGeo(shape,L){const NU=28,NV=64,Wb=.086,A=.0115,TH=.0032,pos=[],uv=[],idx=[];
-  /* wide rounded cuticle end (the base row bows down in the middle), straight sides, almond tip */
-  const base=v=>Wb/2*(.9+.1*Math.sin(Math.min(1,v/.15)*Math.PI/2)),r=Math.min(.45,(Wb/2)/L);
-  const prof={amande:v=>v<.45?1:Math.pow(Math.max(0,Math.cos(Math.min(1,(v-.45)/.55)*Math.PI/2)),.7),
-    stiletto:v=>v<.25?1:Math.pow(Math.max(0,1-(v-.25)/.75),1.15),
-    carre:v=>v<.93?1:1-.22*Math.pow((v-.93)/.07,2),
-    arrondi:v=>v<1-r?1:Math.sqrt(Math.max(0,1-Math.pow((v-(1-r))/r,2)))}[shape];
-  const hw=v=>base(v)*prof(v);
-  const P=(u,v,b)=>{const h=hw(v),k=Math.min(1,h/(Wb/2));return[u*h,v*L-.018*(1-u*u)*Math.pow(1-v,3),A*k*(1-u*u)+.004*Math.sin(v*Math.PI)-(b?TH*(1-.5*v):0)]};
-  const grid=(b)=>{const o=pos.length/3;for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){const u=i/NU*2-1,v=j/NV;pos.push(...P(u,v,b));uv.push(i/NU,v)}
+/* 7 déc.: shapes redrawn from Pinterest references (sources-nails-options/formes-pinterest):
+   a wide U at the cuticle, straight sides, then the free edge of each shape. Stiletto gets its own, longer length. */
+const NLEN_M={court:.115,mi:.16,long:.215},NGC={};
+const nailLenM=(shape,len)=>shape==='stiletto'?.27:NLEN_M[len];
+const nailGeo=(shape='amande',len='mi')=>NGC[shape+len]||(NGC[shape+len]=mkNailGeo(shape,nailLenM(shape,len)));
+function mkNailGeo(shape,L){const NU=32,NV=112,W=.086,A=.0115,TH=.0032,pos=[],uv=[],idx=[];
+  const Hb=.24*W,half=W/2;
+  const ubase=y=>y>=Hb?1:Math.sqrt(Math.max(0,1-Math.pow(1-y/Hb,2)));   /* the cuticle end: half an ellipse */
+  const tipW={
+    /* flat free edge, a slight flare toward it, corners rounded by ~1 mm */
+    carre:y=>{const f=half*(1+.07*Math.max(0,(y-Hb)/(L-Hb))),rc=.0065,d=y-(L-rc);return d<=0?f:f-rc+Math.sqrt(Math.max(0,rc*rc-d*d))},
+    /* straight sides closed by a full half circle */
+    arrondi:y=>{const d=y-(L-half);return d<=0?half:Math.sqrt(Math.max(0,half*half-d*d))},
+    /* straight sides, then a long soft taper to a rounded point */
+    amande:y=>{const ys=L-Math.min(1.3*W,.66*L),s=(y-ys)/(L-ys);return s<=0?half:half*Math.pow(Math.max(0,1-Math.pow(s,1.6)),.74)},
+    /* tapers almost from the cuticle, straight lines to a fine point */
+    stiletto:y=>{const ys=Hb+.16*L,s=(y-ys)/(L-ys);return s<=0?half:half*(1-Math.pow(Math.max(0,Math.min(1,s)),1.35))}}[shape];
+  const hw=y=>Math.max(1e-5,ubase(y)*tipW(y));
+  /* rows packed at both ends (round cuticle, tip corners); uv.v stays proportional to the length for the decor */
+  const Y=v=>L*(.5-.5*Math.cos(Math.PI*v));
+  const P=(u,y,b)=>{const h=hw(y),k=Math.min(1,h/half);return[u*h,y,A*k*(1-u*u)+.004*Math.sin(y/L*Math.PI)-(b?TH*(1-.5*y/L):0)]};
+  const grid=(b)=>{const o=pos.length/3;for(let j=0;j<=NV;j++){const y=Y(j/NV);for(let i=0;i<=NU;i++){const u=i/NU*2-1;pos.push(...P(u,y,b));uv.push(i/NU,y/L)}}
     for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=o+j*(NU+1)+i,c=a+NU+1;b?idx.push(a,c,a+1,a+1,c,c+1):idx.push(a,a+1,c,a+1,c+1,c)}};
   grid(0);grid(1);
-  const rim=(pts)=>{const o=pos.length/3;pts.forEach(([u,v])=>{pos.push(...P(u,v,0),...P(u,v,1));uv.push(0,v,0,v)});for(let k=0;k<pts.length-1;k++){const a=o+k*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}};
+  const rim=(pts)=>{const o=pos.length/3;pts.forEach(([u,v])=>{const y=Y(v);pos.push(...P(u,y,0),...P(u,y,1));uv.push(0,y/L,0,y/L)});for(let k=0;k<pts.length-1;k++){const a=o+k*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}};
   const edge=[];for(let j=NV;j>=0;j--)edge.push([-1,j/NV]);for(let i=1;i<NU;i++)edge.push([i/NU*2-1,0]);for(let j=0;j<=NV;j++)edge.push([1,j/NV]);for(let i=NU-1;i>=0;i--)edge.push([i/NU*2-1,1]);rim(edge);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.translate(0,-.17*.45,0);g.computeVertexNormals();return g}
 const NAILGEO=nailGeo();
@@ -1114,7 +1124,7 @@ const BLOCK=[],SIGN3D=[];let GIFTSTYLE='a';   /* v42: the easel (A) chosen by th
 function giftDeco(cd,st){(cd.userData.deco||[]).forEach(o=>cd.remove(o));const L=[],add=o=>{cd.add(o);L.push(o);return o};
   const rad=(c0,c1)=>new T.MeshBasicMaterial({map:radial([[0,c0],[1,c1]]),transparent:true,depthWrite:false});
   if(st==='a'){const sh=add(plane(1.25,.9,rad('rgba(40,24,18,.5)','rgba(40,24,18,0)')));sh.position.set(.05,-.06,-.04);
-    [-1,1].forEach(sx=>{const l=add(new T.Mesh(new T.CylinderGeometry(.012,.012,.62,10),M.brass));l.position.set(sx*.3,-.5,-.05);l.rotation.z=sx*.18});const bar=add(new T.Mesh(new T.BoxGeometry(.74,.03,.03),M.brass));bar.position.set(0,-.27,.0)}
+    [-1,1].forEach(sx=>{const l=add(new T.Mesh(new T.CylinderGeometry(.012,.012,.28,10),M.brass));l.position.set(sx*.3,-.325,-.05);l.rotation.z=sx*.18});const bar=add(new T.Mesh(new T.BoxGeometry(.74,.03,.03),M.brass));bar.position.set(0,-.27,.0)}
   if(st==='b'){const sh=new T.Shape(),w=.58,h=.42;sh.moveTo(-w,-.5);sh.lineTo(w,-.5);sh.lineTo(w,h-w);sh.absarc(0,h-w,w,0,Math.PI,false);sh.lineTo(-w,-.5);
     const a=add(new T.Mesh(new T.ShapeGeometry(sh,32),new T.MeshBasicMaterial({color:new T.Color('#FDCFCA'),toneMapped:false})));a.position.z=-.03;
     const o=new T.Shape();o.moveTo(-w-.02,-.5);o.lineTo(w+.02,-.5);o.lineTo(w+.02,h-w);o.absarc(0,h-w,w+.02,0,Math.PI,false);o.lineTo(-w-.02,-.5);const ed=add(new T.Mesh(new T.ShapeGeometry(o,32),new T.MeshStandardMaterial({color:0xd6b06a,metalness:.9,roughness:.3})));ed.position.z=-.034}
@@ -1156,8 +1166,7 @@ function buildDecor(){
       const ft=photoLoader.load('deco/carte-cadeau.webp');ft.colorSpace=T.SRGBColorSpace;ft.anisotropy=8;
       const front=new T.MeshBasicMaterial({map:ft,transparent:true,alphaTest:.5,toneMapped:false,side:T.DoubleSide});front.color.setScalar(.97);   /* v40: true colours, the lights no longer wash the card out */
       const card=new T.Mesh(new T.PlaneGeometry(.8,.5),front);card.userData={type:'gift'};cd.add(card);targets.push(card);
-      giftDeco(cd,GIFTSTYLE);
-      box(.008,.56,.008,M.brass,0,-.53,0,cd)}
+      giftDeco(cd,GIFTSTYLE)}   /* 7 déc.: the old brass stem went through the counter top and showed on the front; the easel is enough */
     giftBox(.22,.14,.18,'#2a1b21',.6,1.05,.05,.3,g);giftBox(.16,.11,.14,'#f2c7c2',.82,1.05,-.1,-.2,g);
     BLOCK.push([3.35,4.6,2.7,5.3])}
   /* --- hall: the tree in the corner by the extensions door --- */
@@ -1435,7 +1444,10 @@ function setPanel(on,quiet){if(on===PANEL)return;PANEL=on;document.body.classLis
 function destTitle(w){if(!PANEL)return'';if(w&&w.coif)return'';if(w&&w.bar)return'Les boissons';if(w&&(isProduct(w)||w.hair||w.alcove))return'Dans cette gamme';
   if(wing==='ext')return!hcat?'Les gammes':hcat==='Wigs'?'Les wigs':hcat.startsWith('Wigs:')?'Les gammes':'Les gammes';if(wing==='spa')return'Les soins';if(wing==='nails')return'Les finitions';return'Aller à'}
 /* option rows: [label, [choices], current index, on pick] */
-const SHAPES=[['amande','Amande'],['carre','Carré'],['arrondi','Arrondi'],['stiletto','Stiletto']],NLEN=[['court','Court'],['mi','Mi-long'],['long','Long']],OVER=[['','Aucune'],['chrome','Chrome'],['cateye','Cat eye'],['art','Nail art']];
+const SHAPES=[['amande','Amande'],['carre','Carré'],['arrondi','Arrondi'],['stiletto','Stiletto']],NLEN=[['court','Court'],['mi','Mi-long'],['long','Long']],
+  /* 7 déc. (utilisateur) : amande jamais courte, stiletto en long seulement */
+  SHLEN={amande:['mi','long'],stiletto:['long']},lensOf=sh=>NLEN.filter(x=>!SHLEN[sh]||SHLEN[sh].includes(x[0])),
+  fixLen=w=>{const ok=lensOf(w.shape);if(!ok.some(x=>x[0]===w.len))w.len=ok[ok.length>1&&w.len==='court'?0:ok.length-1][0]},OVER=[['','Aucune'],['chrome','Chrome'],['cateye','Cat eye'],['art','Nail art']];
 let optKey='';
 let optTab='fin';
 function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
@@ -1444,8 +1456,8 @@ function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
       col:['Couleur',w.c.map((c,i)=>({sw:swCss(w.fin,c),lab:'Couleur '+(i+1)})),w.ci,i=>setColor(w,i)],
       dec:['Décor',NDEC.map(x=>x[1]),NDEC.findIndex(x=>x[0]===w.dec),i=>setDec(w,NDEC[i][0])],
       tip:['Pointe',NTIP.map(([c,n])=>({sw:TIPCSS[c],lab:'Pointe '+n.toLowerCase()})),w.ti||0,i=>setTip(w,i)],
-      shape:['Forme',SHAPES.map(x=>x[1]),SHAPES.findIndex(x=>x[0]===w.shape),i=>{w.shape=SHAPES[i][0];nailShape(w)}],
-      len:['Longueur',NLEN.map(x=>x[1]),NLEN.findIndex(x=>x[0]===w.len),i=>{w.len=NLEN[i][0];nailShape(w)}]};
+      shape:['Forme',SHAPES.map(x=>x[1]),SHAPES.findIndex(x=>x[0]===w.shape),i=>{w.shape=SHAPES[i][0];fixLen(w);nailShape(w)}],
+      len:['Longueur',lensOf(w.shape).map(x=>x[1]),lensOf(w.shape).findIndex(x=>x[0]===w.len),i=>{w.len=lensOf(w.shape)[i][0];nailShape(w)}]};
     /* computer: every row in the left panel; phone: tabs, one row at a time, so the nail stays in view */
     const fr=w.dec==='french';
     if(!w.atelier)rows=[R.shape,R.len];   /* 7 déc.: a plinth nail: colour (swatch row) and size only */
@@ -1549,7 +1561,7 @@ function update(dt){time+=dt;street(dt);const k=1-Math.exp(-dt*6);let tYaw=0,tPi
   else if(state==='entering'){enterT=Math.min(1,enterT+dt/3.6);cam.position.copy(ENTER.getPoint(ease(clamp((enterT-.15)/.85,0,1))));
     /* v33: the glass doors slide open, and close again once you are in: turn round and the door is shut behind you */
     const e=ease(clamp(enterT*2.4,0,1))*(1-ease(clamp((6.3-cam.position.z)/1.1,0,1)));panes[0].position.x=-.9-1.8*e;panes[1].position.x=.9+1.8*e;
-    tYaw=0;tPitch=.05;if(enterT>=1){panes.forEach((p,i)=>{p.visible=true;p.position.x=i?.9:-.9});goal.copy(HC);yawT=0;pitchT=.05;state='free';ui();if(!tourSeen){tourSeen=true;openTour()}}}
+    tYaw=0;tPitch=.05;if(enterT>=1){panes.forEach((p,i)=>{p.visible=true;p.position.x=i?.9:-.9});goal.copy(HC);yawT=0;pitchT=.05;state='free';ui();}}
   else if(state==='free'){
     /* keyboard: forward/back, turn, side steps */
     if(keys.size){const f=(keys.has('ArrowUp')||keys.has('w')||keys.has('z')?1:0)-(keys.has('ArrowDown')||keys.has('s')?1:0),tr=(keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0),sd=(keys.has('d')?1:0)-(keys.has('a')||keys.has('q')?1:0);
