@@ -638,7 +638,7 @@ function buildSpa(){
     [[.02,.13],[.07,.1]].forEach(([dx,h])=>{const b=new T.Mesh(new T.CylinderGeometry(.022,.022,h,14),PORC);b.position.set(-1.2+dx,.6+h/2,-.02);g.add(b)});
     BLOCK.push([-7.0,-4.7,SPZ,SPZ+1.05])}
   /* the floating oak vanity, white basin, black tap, rolled towels; the round mirror and the pleated fan above */
-  {const g=new T.Group();g.position.set(-5.05,0,SP1-.2);g.rotation.y=Math.PI;S.add(g);
+  {const g=new T.Group();g.position.set(NX.l-.2,0,SP1-.75);g.rotation.y=-Math.PI/2;S.add(g);   /* 7 déc. (user): moved from the north wall to the east wall beside the door, to free the north wall for the boards */
     box(.62,.32,.36,OAK,0,.46,0,g);box(.6,.02,.34,OAK,0,.62,0,g);box(.58,.12,.4,PORC,0,.69,0,g);const sink=box(.5,.02,.32,new T.MeshStandardMaterial({color:0xe9ecec,roughness:.2}),0,.751,0,g);
     box(.06,.11,.04,BLACK,.1,.81,-.14,g);box(.02,.02,.1,BLACK,.1,.85,-.1,g);
     [[-.18,.38],[0,.38],[.18,.38],[-.09,.43],[.09,.43]].forEach(([x,y])=>{const t=new T.Mesh(new T.CylinderGeometry(.05,.05,.3,16),WHITE);t.rotation.z=Math.PI/2;t.position.set(x*.9,y,.02);t.scale.set(1,1,.9);g.add(t)});
@@ -646,8 +646,8 @@ function buildSpa(){
     const[rc,rg]=cnv(256,256),gr=rg.createLinearGradient(0,0,256,256);gr.addColorStop(0,'#f4efe8');gr.addColorStop(.45,'#ddd5ca');gr.addColorStop(.7,'#c8b8a3');gr.addColorStop(1,'#efe8de');rg.fillStyle=gr;rg.fillRect(0,0,256,256);rg.fillStyle='rgba(255,255,255,.35)';rg.beginPath();rg.ellipse(80,70,70,30,-.6,0,6.283);rg.fill();
     const mi=new T.Mesh(new T.CircleGeometry(.43,64),new T.MeshStandardMaterial({map:tex(rc),roughness:.08,metalness:.1,envMapIntensity:.4}));mi.position.set(0,1.62,-.185);g.add(mi);const mr=new T.Mesh(new T.RingGeometry(.43,.442,64),new T.MeshStandardMaterial({color:0xd9d4cc,roughness:.3}));mr.position.set(0,1.62,-.186);g.add(mr);
     const bin=new T.Mesh(new T.CylinderGeometry(.1,.1,.28,24),PORC);bin.position.set(.62,.14,-.05);g.add(bin);const lid=new T.Mesh(new T.CylinderGeometry(.1,.1,.03,24),OAK);lid.position.set(.62,.295,-.05);g.add(lid);
-    BLOCK.push([-5.5,-4.5,SP1-.5,SP1])}
-  {const f=new T.Mesh(new T.CircleGeometry(.27,64),new T.MeshStandardMaterial({map:pleatFan(),roughness:.9,envMapIntensity:.15}));f.position.set(-6.15,1.95,SP1-.015);f.rotation.y=Math.PI;S.add(f)}
+    BLOCK.push([NX.l-.7,NX.l,SP1-1.1,SP1])}
+  {const f=new T.Mesh(new T.CircleGeometry(.27,64),new T.MeshStandardMaterial({map:pleatFan(),roughness:.9,envMapIntensity:.15}));f.position.set(NX.l-.015,1.95,SPZ+.75);f.rotation.y=-Math.PI/2;S.add(f)}   /* 7 déc.: moved to the east wall, south of the door */
   /* ---- hammam ---- */
   lightP(0x2440c8,.38,6,-9,2.5,-16.6);lightP(0x0f1f78,.22,5,-9.8,1.2,-15.2);
   /* the L-shaped stone bench: along the south wall, and along the west wall */
@@ -680,10 +680,10 @@ function buildSpa(){
     const vase=new T.Mesh(new T.CylinderGeometry(.09,.07,.14,24),new T.MeshStandardMaterial({color:0xb79a62,metalness:.9,roughness:.3}));vase.position.set(bx+.05,by+.07,zc-.6);S.add(vase);
 }
   /* ---- 7 déc. (user): the four treatments as framed photos in the massage room (deco/soin-*.jpg, 4:5).
-     Face and massage over the massage table, waxing on the north wall, hammam on the partition beside the arch that leads to it.
+     Face and massage over the massage table (south wall); waxing and hammam facing them on the north wall, same places and height (7 déc., user).
      MeshBasic: the photos keep their colours in the dark blue light ---- */
   const FWD=.72,FHD=.87,FT=.035;
-  [['Soin du visage','visage',-6.42,SPZ+.02,0,1.7],['Épilation','epilation',-6.92,SP1-.02,Math.PI,1.62],['Hammam','hammam',SPPX+.08,SP1-.86,Math.PI/2,1.6],['Massage','massage',-5.28,SPZ+.02,0,1.7]].forEach(([n,f,x,z,ry,CY])=>{
+  [['Soin du visage','visage',-6.42,SPZ+.02,0,1.7],['Épilation','epilation',-5.28,SP1-.02,Math.PI,1.7],['Hammam','hammam',-6.42,SP1-.02,Math.PI,1.7],['Massage','massage',-5.28,SPZ+.02,0,1.7]].forEach(([n,f,x,z,ry,CY])=>{
     const w={name:n,wing:'spa',spa:true},g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;S.add(g);
     [[0,FHD/2-FT/2,FWD,FT],[0,-FHD/2+FT/2,FWD,FT],[-FWD/2+FT/2,0,FT,FHD],[FWD/2-FT/2,0,FT,FHD]].forEach(([xx,y,ww,hh])=>box(ww,hh,.04,OAK,xx,CY+y,.02,g));
     const pm=new T.MeshBasicMaterial({color:0x2a2622,toneMapped:false});SPALAZY.push(()=>{const tx=photoLoader.load('deco/soin-'+f+'.jpg');tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;pm.map=tx;pm.color.setScalar(.9);pm.needsUpdate=true});
@@ -886,7 +886,7 @@ const photoLoader=new T.TextureLoader();
 const coverFit=(t,ar,target=.8)=>{if(ar<target){t.repeat.set(1,ar/target);t.offset.set(0,(1-ar/target)/2)}else{t.repeat.set(target/ar,1);t.offset.set((1-target/ar)/2,0)}t.needsUpdate=true};
 /* frames without a real photo yet show a studio view of the range's wig (photos/apercu-<range>.jpg) until the real photos arrive */
 /* one studio view per product type (Blender variants of the range's wig: U-part opening, side-part flip over, headband, closure) */
-const APERCU={'U-part wig':'-upart','Flip over wig':'-flip','Closure wig':''};const NOAPERCU=new Set(['kinky-flip']);   /* no studio view made for these: the name shows until the photo arrives */
+const APERCU={'U-part wig':'-upart','Flip over wig':'-flip','Closure wig':''};const NOAPERCU=new Set([]);   /* no studio view made for these: the name shows until the photo arrives */
 function productTex(gm,file,name){file=file||(name in APERCU&&!NOAPERCU.has(gm.k+APERCU[name])?'apercu-'+gm.k+APERCU[name]+'.jpg':null);if(file){const t=photoLoader.load('photos/'+file,t=>coverFit(t,t.image.width/t.image.height));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
   const[c,g]=cnv(400,500),bg=g.createLinearGradient(0,0,0,500);bg.addColorStop(0,'#efe7dd');bg.addColorStop(1,'#d9cbbb');g.fillStyle=bg;g.fillRect(0,0,400,500);
   /* 7 déc.: no photo and no wig view yet (tape-ins): the product's name, until the photo arrives */
