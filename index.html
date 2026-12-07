@@ -352,6 +352,9 @@ const NAILS=[
   {name:'Cat eye',f:'cateye',side:1,z:-10.6,c:['#8e0f1f','#4b0f2a','#5a3a8a','#0f4a3a']},
   {name:'French',f:'french',side:-1,z:-13.6,c:['#ffffff','#a3122a','#171313','#d9b46a']},
   {name:'Nail art',f:'art',side:1,z:-14.6,c:ART.map(a=>a.col)}];
+/* 7 déc.: the « Atelier », a manicure table against the left wall of the Nails corridor; its nail is the only one with the full panel
+   (finish, colour, decor, shape, length). The five plinths keep only colour and size, at the bottom of the screen */
+const ATZ=-7.1,ATW={name:'Atelier',f:'simple',side:1,z:ATZ,atelier:true,wing:'nails'};
 /* one alcove per range, with every product of the range (Canva « Catalogue Produits Beauty & Co ») ; *-v9.webp = photos of the email v9 (7 déc.), the old files are kept */
 const GAMMES=[
   {name:'Salma Straight',k:'straight',p:[['Ready-made ponytail','salma-ponytail.jpg'],['Clips ins','salma-clips.jpg'],['Bundles','salma-bundle-v9.webp'],['U-part wig'],['Flip over wig'],['Perruque bandeau'],['Closure wig','salma-closure-v9.webp']]},
@@ -506,6 +509,16 @@ function build(){
     ys.forEach((y,yi)=>{for(let k=0;k<10;k++){o.position.set(-.56+k*.124,y+.055,.14);o.updateMatrix();b.setMatrixAt(i,o.matrix);b.setColorAt(i,new T.Color(cols[(k*3+yi)%cols.length]));o.position.y=y+.115;o.updateMatrix();cap.setMatrixAt(i,o.matrix);i++}});
     g.add(b,cap);g.position.set(NX.r-.01,0,-16.4);g.rotation.y=-Math.PI/2;S.add(g)}
   NAILS.forEach(buildWork);
+  /* 7 déc.: the Atelier's nail, standing on a small brass stand on the manicure table */
+  {const w=ATW,g=new T.Group();g.position.set(NX.l,0,ATZ);g.rotation.y=Math.PI/2;S.add(g);
+    const base=new T.Mesh(new T.CylinderGeometry(.045,.05,.012,24),M.brass);base.position.set(.02,.796,.42);g.add(base);
+    const rd=new T.Mesh(new T.CylinderGeometry(.004,.004,.1,10),M.brass);rd.position.set(.02,.85,.42);g.add(rd);
+    const ng=new T.Group();ng.position.set(.02,.98,.42);ng.scale.setScalar(1.6);g.add(ng);
+    const nail=nailRig(w);ng.add(nail);w.ng=ng;w.tilt={x:-.22,y:0};nailInit(w);w.shape='amande';w.len='mi';nailLook(w,w.ci,true);
+    [nail,base].forEach(o=>{o.userData={type:'work',w};targets.push(o)});
+    const an=new T.Group();an.position.set(.02,0,.42);g.add(an);
+    g.updateMatrixWorld(true);w.g=g;w.center=g.localToWorld(V(.02,.98,.42));w.fx=fixture(g,.02,.98,.9);w.sweep=false;
+    w.frame=()=>frameFocus(an,0,.96,.34,.46)}
 
   /* extensions wing: a 2.6 m gallery with one alcove per range on the right */
   wall(EX.l,0,EX.l,EX.end,3,M.beige);wall(EX.l,EX.end,EX.r,EX.end,3,M.beige);ceiling(2.6,-EX.end,EX.c,EX.end/2,3,true);
@@ -1144,6 +1157,23 @@ function buildDecor(){
     const rug=new T.Mesh(new T.CircleGeometry(1.5,96),new T.MeshStandardMaterial({map:tex(c),roughness:1,envMapIntensity:.1}));rug.rotation.x=-Math.PI/2;rug.position.set(0,.006,3.3);S.add(rug)}
   /* swags of fir over the two wing doors */
   S.add(garland(swag(NX.l+.05,NX.r-.05,3.12,.3,.1)),garland(swag(EX.l+.05,EX.r-.05,3.12,.3,.1)));
+  /* --- 7 déc.: the Atelier's table, kept simple (the user): white bean-shaped top on a drawer unit and one chrome leg, an armrest cushion --- */
+  {const g=new T.Group();g.position.set(NX.l,0,ATZ);g.rotation.y=Math.PI/2;S.add(g);
+    const white=new T.MeshPhysicalMaterial({color:0xf3f0eb,roughness:.3,clearcoat:.6,clearcoatRoughness:.15,envMapIntensity:.6});
+    const chrome=new T.MeshStandardMaterial({color:0xe8e8ea,metalness:1,roughness:.12,envMapIntensity:1});
+    const camel=new T.MeshPhysicalMaterial({color:new T.Color('#b07a45').convertSRGBToLinear(),roughness:.8,sheen:1,sheenRoughness:.45,sheenColor:new T.Color('#e8b57a'),side:T.DoubleSide});
+    const beige=new T.MeshPhysicalMaterial({color:new T.Color('#cdb79a').convertSRGBToLinear(),roughness:.9,sheen:.6,sheenColor:new T.Color('#efdcc2')});
+    const dark=new T.MeshStandardMaterial({color:0x2a2420,roughness:.7});
+    const rod=(a,b,r,mat)=>{const d=new T.Vector3().subVectors(b,a),m=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),10),mat);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());g.add(m);return m};
+    /* the top: local x along the wall, local z out of it */
+    const sh=new T.Shape();sh.moveTo(-.55,.1);sh.lineTo(.55,.1);sh.quadraticCurveTo(.66,.1,.66,.22);sh.lineTo(.66,.5);sh.quadraticCurveTo(.66,.62,.54,.62);sh.lineTo(.2,.62);
+    sh.bezierCurveTo(.05,.62,0,.5,-.15,.5);sh.bezierCurveTo(-.3,.5,-.35,.64,-.5,.64);sh.bezierCurveTo(-.68,.64,-.72,.4,-.68,.25);sh.quadraticCurveTo(-.65,.1,-.55,.1);
+    const top=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:.035,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelSegments:2,curveSegments:24}).rotateX(Math.PI/2),white);top.position.y=.785;g.add(top);
+    box(.42,.74,.44,white,.42,.37,.34,g);[.2,.43].forEach(y=>{box(.39,.2,.012,white,.42,y,.566,g);const k=new T.Mesh(new T.SphereGeometry(.014,12,8),white);k.position.set(.42,y,.58);g.add(k)});
+    box(.39,.15,.012,dark,.42,.64,.561,g);
+    rod(V(-.5,0,.42),V(-.5,.75,.42),.022,chrome);
+    const cu=new T.Mesh(new T.CapsuleGeometry(.045,.2,6,16).rotateZ(Math.PI/2),beige);cu.scale.set(1,.85,1.35);cu.position.set(-.3,.83,.36);g.add(cu);
+    BLOCK.push([NX.l,NX.l+.8,ATZ-.75,ATZ+.75])}
   /* --- extensions wing: styling station with a bulb mirror, and a console further down --- */
   {const g=new T.Group();g.position.set(EX.l,0,-7.6);g.rotation.y=Math.PI/2;S.add(g);STATION=g;
     box(1.1,.05,.4,stoneTop,0,.8,.2,g);[[-.5,.05],[.5,.05],[-.5,.36],[.5,.36]].forEach(([x,z])=>box(.025,.78,.025,M.brass,x,.39,z,g));
@@ -1254,7 +1284,7 @@ function stops(){
   WOV.nails={name:'Nails',wing:'nails',overview:true,center:V(NX.c,1.5,-.6),frame:()=>({pos:P(NX.c,-.4),look:V(NX.c,1.45,-9)})};
   WOV.ext={name:'Hair',wing:'ext',overview:true,center:V(EX.c,1.5,-.6),frame:()=>({pos:P(EX.c,-.4),look:V(EX.c+.7,1.45,-9)})};
   WOV.spa={name:'Spa',wing:'spa',overview:true,center:V(SPXM,1.5,SPD),frame:()=>SPAV?frameFocus(SPAV.g,0,SPAV.CY,SPAV.VH/2+.34,SPAV.VW/2+.25):({pos:P(NX.l-.15,SPD),look:V(SPX0,1.45,SPD)})};   /* you arrive in front of the spa video */
-  SEQ.nails=[WOV.nails,...NAILS];SEQ.ext=[WOV.ext,...ALC];SEQ.spa=[WOV.spa,...SPAW];
+  SEQ.nails=[WOV.nails,...NAILS,ATW];SEQ.ext=[WOV.ext,...ALC];SEQ.spa=[WOV.spa,...SPAW];
   GAMMES.forEach((gm,i)=>PROD.set(gm,EXTW.filter(w=>w.gm===gm).sort((p,q)=>ang(p,ALC[i])-ang(q,ALC[i]))))}
 const isProduct=w=>!!w.gm&&!w.alcove;
 const isHall=()=>state==='free'&&!wing,inWing=()=>state==='focus'||(state==='free'&&!!wing);
@@ -1314,11 +1344,10 @@ function ui(){setPanel(PMQ.matches&&state==='focus'&&wantsPanel(focus.w),true);c
   let t3='';   /* v43: a drink shows no title nor price on screen: its card on the table already says both */
   if(state==='focus'&&isProduct(focus.w)){const w=focus.w,L=LENS(w.gm.k);t3='À partir de '+fcfa(priceOf(w.gm,w.name,w.li))+' F CFA · '+L[w.li]+'"'+(catOf(w.name)==='Wigs'?'\nConfection en 24–48 h':'')}
   crumbs();$('t2').textContent=t2;$('t3').textContent=t3;$('tip').hidden=true;
-  const w=state==='focus'&&focus.w.hair?focus.w:null,row=$('sw').firstElementChild;$('sw').hidden=!w;
+  const w=state==='focus'&&(focus.w.hair||(focus.w.f&&!focus.w.atelier))?focus.w:null,row=$('sw').firstElementChild;$('sw').hidden=!w;
   if(w&&swFor!==w){swFor=w;row.innerHTML='';(w.hair?HAIR.map(h=>h[1]):w.c).forEach((col,i)=>{const b=document.createElement('button'),dot=document.createElement('i');b.className='chip';b.type='button';
-      if(w.f==='art'){const[c,g]=cnv(64,64),d=decoTex(ART[i]).image;g.fillStyle=ART[i].col;g.fillRect(0,0,64,64);g.drawImage(d,32,150,192,192,0,0,64,64);dot.style.background=`url(${c.toDataURL()}) center/cover`}else
-      dot.style.background=w.f==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:w.f==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:col;
-      b.setAttribute('aria-label',w.hair?HAIR[i][0]:w.f==='art'?ART[i].n:'Couleur '+(i+1));b.appendChild(dot);b.onclick=()=>{lastInput=time;pickColor(w,i);w.picked=1;ui()};row.appendChild(b)})}
+      dot.style.background=w.f?swCss(w.fin,col):w.f==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:w.f==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:col;
+      b.setAttribute('aria-label',w.hair?HAIR[i][0]:'Couleur '+(i+1));b.appendChild(dot);b.onclick=()=>{lastInput=time;pickColor(w,i);w.picked=1;ui()};row.appendChild(b)})}
   if(w)[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===w.sel));
   document.documentElement.style.setProperty('--swH',w?'60px':'0px');opts();
   {let top=innerHeight;if(state==='focus')['opts','sw'].forEach(id=>{const e=$(id);if(!e.hidden&&e.firstElementChild)top=Math.min(top,e.firstElementChild.getBoundingClientRect().top)});
@@ -1326,7 +1355,7 @@ function ui(){setPanel(PMQ.matches&&state==='focus'&&wantsPanel(focus.w),true);c
 let uiShift=0,vShift=0,hShift=0;
 /* v35: the left panel on wide landscape screens; the same nodes move in and out, so every handler keeps working */
 const PW=360;let PANEL=false;const PMQ=matchMedia('(min-width:900px) and (orientation:landscape)');
-let FW=null;const wantsPanel=w=>!!(w&&(w.f||w.hair||isProduct(w)));
+let FW=null;const wantsPanel=w=>!!(w&&(w.atelier||w.hair||isProduct(w)));
 function vAsp(){return PMQ.matches&&wantsPanel(FW)?(innerWidth-PW)/innerHeight:cam.aspect}
 const SIDE=document.createElement('div');SIDE.id='side';SIDE.className='ui';SIDE.innerHTML='<div class="sh"></div><h4 id="destT"></h4>';document.body.appendChild(SIDE);
 const HOMEPOS=['dest','opts','sw','mid','home'].map(id=>{const e=$(id);return{e,p:e.parentNode,n:e.nextSibling}});
@@ -1351,7 +1380,8 @@ function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
       len:['Longueur',NLEN.map(x=>x[1]),NLEN.findIndex(x=>x[0]===w.len),i=>{w.len=NLEN[i][0];nailShape(w)}]};
     /* computer: every row in the left panel; phone: tabs, one row at a time, so the nail stays in view */
     const fr=w.dec==='french';
-    if(PANEL)rows=[R.fin,R.col,R.dec].concat(fr?[R.tip]:[],[R.shape,R.len]);
+    if(!w.atelier)rows=[R.shape,R.len];   /* 7 déc.: a plinth nail: colour (swatch row) and size only */
+    else if(PANEL)rows=[R.fin,R.col,R.dec].concat(fr?[R.tip]:[],[R.shape,R.len]);
     else{const TB=[['fin','Finition'],['col','Couleur'],['dec','Décor'],['forme','Forme']];
       rows=(optTab==='forme'?[R.shape,R.len]:optTab==='dec'&&fr?[R.dec,R.tip]:[R[optTab]]).concat([['',TB.map(t=>t[1]),TB.findIndex(t=>t[0]===optTab),i=>{optTab=TB[i][0]},'tabs']])}}
   else if(w&&isProduct(w)){const L=LENS(w.gm.k);rows.push(['Longueur',L.map(l=>l+'"'),w.li,i=>{w.li=i}])}
@@ -1485,7 +1515,7 @@ function update(dt){time+=dt;street(dt);const k=1-Math.exp(-dt*6);let tYaw=0,tPi
   if(spotWant!==spotCur){spotI=Math.max(0,spotI-dt*5);if(spotI===0){if(spotCur){spotCur.fx.lens.material.color.set(0x3a2e24);spotCur.fx.beam.material.opacity=0}spotCur=spotWant;if(spotCur){spot.position.copy(spotCur.fx.pos);/* busts: a wide, soft wash instead of a hard spot */const soft=!!spotCur.hair;spot.angle=soft?.62:.3;spot.penumbra=soft?1:.6}}}else if(spotCur)spotI=Math.min(1,spotI+dt*1.8);
   const si=ease(spotI);spot.intensity=si*3.2*KP*.32*(spotCur&&spotCur.hair?.42:1);
   if(spotCur){const sw=spotCur.sweep&&!RM?Math.sin(time*1.1)*.12:0;spot.target.position.copy(spotCur.f?spotCur.center:spotCur.center);spotCur.fx.lens.material.color.setRGB(.23+si*.77,.18+si*.77,.14+si*.72);spotCur.fx.beam.material.opacity=spotCur.hair?0:si*.03}
-  NAILS.forEach(w=>{const k2=1-Math.exp(-dt*5);w.nm.color.lerp(w.colT,k2);if(w.band)w.band.lerp(w.bandT,k2);
+  NAILS.concat(ATW).forEach(w=>{const k2=1-Math.exp(-dt*5);w.nm.color.lerp(w.colT,k2);if(w.band)w.band.lerp(w.bandT,k2);
     const near=cam.position.distanceTo(w.center)<3.6,sway=FINE||RM?0:1;
     const turn=state==='focus'&&focus&&focus.w===w?0:-.6*w.side;   /* away from the close-up, the nail half-faces the wing's entrance */
     const ty=turn+(near?-hovX*1.7+sway*Math.sin(time*.7+w.z)*.38:0),tx=-.22+(near?-hovY*1.3+sway*Math.sin(time*.5+w.z)*.1:0);
@@ -1606,6 +1636,7 @@ function tags(){const box=$('tags');
     box.appendChild(el);MKS.push({el,w,at:w.g.localToWorld(V(lx,ly,lz)),n:V(0,0,1).transformDirection(w.g.matrixWorld),vis:false})};
   const goMk=()=>{const k=MKS[MKS.length-1],b=k.el.querySelector('button'),t=b.querySelector('span').textContent;k.el.classList.add('go');k.go=true;b.innerHTML='<span></span>'+ARW;b.firstChild.textContent=t};
   NAILS.forEach(w=>add(w,0,1.86,.36,w.name));
+  add(ATW,.02,1.38,.42,'Atelier');goMk();
   SPAW.forEach(w=>add(w,0,2.15,.03,w.name));
   /* B19: « Bar Beauty » marker; touching it walks you to the little table and looks at the cocktail */
   if(BAR&&BARW){add({name:'Bar Beauty',bar:true,g:BAR,far:true,act:()=>setFocus(BARW)},0,1.45,0,'Bar Beauty');goMk()}
@@ -1653,7 +1684,7 @@ function tags3d(dt){const W=innerWidth,H=innerHeight,busy=fading||state==='enter
   for(const k of cand){if(placed.length>=(farMk?6:5))break;const tl=k.el.querySelector('button span').textContent.length,lw=k.go?74+tl*10.4:44+tl*8.6,rev=k.p.x>W*.6,r=k.go?{x0:k.p.x-lw/2,x1:k.p.x+lw/2,y0:k.p.y-72,y1:k.p.y}:{x0:rev?k.p.x-lw+22:k.p.x-22,x1:rev?k.p.x+22:k.p.x-22+lw,y0:k.p.y-62,y1:k.p.y};
     /* far labels converge at the end of a corridor: lift them on a longer stem instead of hiding them */
     let lift=0;const hit=()=>placed.some(q=>r.x0<q.x1+8&&r.x1>q.x0-8&&r.y0-lift<q.y1&&r.y1-lift>q.y0);
-    while(hit()&&farMk&&lift<300)lift+=48;if(hit())continue;r.y0-=lift;r.y1-=lift;k.lift=lift;k.r=r;placed.push(r)}
+    while(hit()&&farMk&&lift<300&&r.y0-lift-48>64)lift+=48;   /* 7 déc.: never lifted past the top of the screen */if(hit())continue;r.y0-=lift;r.y1-=lift;k.lift=lift;k.r=r;placed.push(r)}
   cand.splice(0,cand.length,...cand.filter(k=>k.r&&placed.includes(k.r)));
   {const zk=pulseZone();if(zk&&!PULSED.has(zk)&&!pulseEl&&cand.length&&!tourOn&&!hint&&!fading){PULSED.add(zk);const e=cand[0].el;e.classList.add('pulse');pulseEl=e;setTimeout(()=>{e.classList.remove('pulse');pulseEl=null},3400)}}
   MKS.forEach(k=>{const on=cand.includes(k);k.el.hidden=!on;if(!on)return;k.el.classList.toggle('rev',k.p.x>W*.6);k.el.style.setProperty('--lift',(k.lift||0)+'px');k.el.style.transform=`translate3d(${k.p.x}px,${k.p.y}px,0)`})}
@@ -1673,7 +1704,7 @@ function exitTick(){const b=$('bigexit');let k=null;
 $('bigexit').onclick=()=>{if(!exitOn||!exitK)return;lastInput=time;const e=EXITS[exitK];exitOn=false;$('bigexit').classList.remove('on');e.go()};
 
 /* ================= boot ================= */
-window.__gal={giftStyle:x=>{GIFTSTYLE=x;giftDeco(GIFT,x)},coif:()=>coifV?[coifV.readyState,coifV.error&&coifV.error.code,coifV.videoWidth,COIFMR.material.type]:null,recipe:(i,r)=>applyRecipe(NAILS[i],r,true),finishEnter:()=>{enterT=.999},pose:(x,z,y,p)=>{state='free';focus=null;cam.position.set(x,EYE,z);goal.copy(cam.position);yaw=yawT=y;pitch=pitchT=p;wing=wingAt(cam.position);moved=true;ui()},tour:i=>tourShow(i),closeTour:()=>closeTour(),bar:i=>setFocus(i==null?BARW:DRINKS[i]),get wing(){return wing},items:()=>destItems(state==='focus'?focus.w:null).length,mk:()=>MKS.filter(k=>!NAILS.includes(k.w)&&!k.w.gm).map(k=>{const p=proj(k.at,V(0,0,0));return k.w.name+':'+Math.round(p.x)+','+Math.round(p.y)+(p.back?'B':'')+(k.vis?'':' occ')+(k.el.hidden?' hid':'')}).join(' | '),hall:()=>toHall(),out:()=>goOut(),get state(){return state},get pos(){return cam.position},enter,enterWing,setFocus:i=>setFocus((wing==='ext'?EXTW:NAILS)[i]),alcove:i=>setFocus(ALC[i]),hair:(i,c)=>pickColor(EXTW[i],c),setColor:(i,c)=>setColor(NAILS[i],c),walkTo:(x,z)=>goal.set(x,EYE,z),look:(y,p)=>{yawT=y;pitchT=p}};
+window.__gal={atelier:()=>setFocus(ATW),giftStyle:x=>{GIFTSTYLE=x;giftDeco(GIFT,x)},coif:()=>coifV?[coifV.readyState,coifV.error&&coifV.error.code,coifV.videoWidth,COIFMR.material.type]:null,recipe:(i,r)=>applyRecipe(NAILS[i],r,true),finishEnter:()=>{enterT=.999},pose:(x,z,y,p)=>{state='free';focus=null;cam.position.set(x,EYE,z);goal.copy(cam.position);yaw=yawT=y;pitch=pitchT=p;wing=wingAt(cam.position);moved=true;ui()},tour:i=>tourShow(i),closeTour:()=>closeTour(),bar:i=>setFocus(i==null?BARW:DRINKS[i]),get wing(){return wing},items:()=>destItems(state==='focus'?focus.w:null).length,mk:()=>MKS.filter(k=>!NAILS.includes(k.w)&&!k.w.gm).map(k=>{const p=proj(k.at,V(0,0,0));return k.w.name+':'+Math.round(p.x)+','+Math.round(p.y)+(p.back?'B':'')+(k.vis?'':' occ')+(k.el.hidden?' hid':'')}).join(' | '),hall:()=>toHall(),out:()=>goOut(),get state(){return state},get pos(){return cam.position},enter,enterWing,setFocus:i=>setFocus((wing==='ext'?EXTW:NAILS)[i]),alcove:i=>setFocus(ALC[i]),hair:(i,c)=>pickColor(EXTW[i],c),setColor:(i,c)=>setColor(NAILS[i],c),walkTo:(x,z)=>goal.set(x,EYE,z),look:(y,p)=>{yawT=y;pitchT=p}};
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);R.render(S,cam)}catch(e){console.error(e);throw e}requestAnimationFrame(loop)}
 const logoP=new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('logo'));i.src='logo.svg'});
