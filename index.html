@@ -886,7 +886,7 @@ const photoLoader=new T.TextureLoader();
 const coverFit=(t,ar,target=.8)=>{if(ar<target){t.repeat.set(1,ar/target);t.offset.set(0,(1-ar/target)/2)}else{t.repeat.set(target/ar,1);t.offset.set((1-target/ar)/2,0)}t.needsUpdate=true};
 /* frames without a real photo yet show a studio view of the range's wig (photos/apercu-<range>.jpg) until the real photos arrive */
 /* one studio view per product type (Blender variants of the range's wig: U-part opening, side-part flip over, headband, closure) */
-const APERCU={'U-part wig':'-upart','Flip over wig':'-flip','Closure wig':''};const NOAPERCU=new Set([]);   /* no studio view made for these: the name shows until the photo arrives */
+const APERCU={'U-part wig':'-upart','Flip over wig':'-flip','Closure wig':'','Tape-ins':'-tapein'};const NOAPERCU=new Set([]);   /* 7 déc.: every product without a photo has a studio view now (tape-ins: blender/wig.py tapein, kinky flip) */
 function productTex(gm,file,name){file=file||(name in APERCU&&!NOAPERCU.has(gm.k+APERCU[name])?'apercu-'+gm.k+APERCU[name]+'.jpg':null);if(file){const t=photoLoader.load('photos/'+file,t=>coverFit(t,t.image.width/t.image.height));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
   const[c,g]=cnv(400,500),bg=g.createLinearGradient(0,0,0,500);bg.addColorStop(0,'#efe7dd');bg.addColorStop(1,'#d9cbbb');g.fillStyle=bg;g.fillRect(0,0,400,500);
   /* 7 déc.: no photo and no wig view yet (tape-ins): the product's name, until the photo arrives */
