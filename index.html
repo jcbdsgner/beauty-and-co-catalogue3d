@@ -1121,7 +1121,7 @@ function giftDeco(cd,st){(cd.userData.deco||[]).forEach(o=>cd.remove(o));const L
     const bx=add(new T.Mesh(new T.BoxGeometry(.98,.26,.24),dk));bx.position.set(0,-.3,0);const rb=add(new T.Mesh(new T.BoxGeometry(.09,.265,.245),M.brass));rb.position.set(.3,-.3,0);
     const sh=add(plane(1,.6,rad('rgba(40,24,18,.3)','rgba(40,24,18,0)')));sh.position.set(.04,0,-.05)}
   cd.userData.deco=L}
-let STATION=null,PERRST=null,PERRMR=null,COIFW=null,COIFMR=null,GIFT=null,BAR=null,BARW=null,SAPIN=null;const DRINKS=[];const BILL=[];   /* furniture you cannot walk through: [x0,x1,z0,z1] */
+let STATION=null,PERRST=null,PERRMR=null,PERRW=null,COIFW=null,COIFMR=null,GIFT=null,BAR=null,BARW=null,SAPIN=null;const DRINKS=[];const BILL=[];   /* furniture you cannot walk through: [x0,x1,z0,z1] */
 function lightRun(x,z0,z1,y=2.86,step=1.8){const pts=[];const n=Math.max(1,Math.round(Math.abs(z1-z0)/step)),dz=(z1-z0)/n;
   for(let k=0;k<n;k++)for(let i=0;i<9;i++){const t=i/9;pts.push([x,y-.13*(1-(2*t-1)**2),z0+dz*(k+t)])}
   M.bulb=M.bulb||new T.MeshBasicMaterial({color:0xffd59c,toneMapped:false});
@@ -1247,7 +1247,10 @@ function buildDecor(){
     box(1.1,.05,.4,stoneTop,0,.8,.2,g);[[-.5,.05],[.5,.05],[-.5,.36],[.5,.36]].forEach(([x,z])=>box(.025,.78,.025,M.brass,x,.39,z,g));
     box(.92,1.04,.04,lac,0,1.62,.02,g);const mr=new T.Mesh(new T.PlaneGeometry(.76,.86),M.mirror);mr.position.set(0,1.62,.045);g.add(mr);
     /* v34: the hairstyle videos play in this mirror; touching it (or « Coiffure ») frames it */
-    mr.userData.live=true;if(si===1)PERRMR=mr;else{COIFMR=mr;g.updateMatrixWorld(true);const cc=g.localToWorld(V(0,1.62,.045)),nrm=V(0,0,1).transformDirection(g.matrixWorld);
+    mr.userData.live=true;if(si===1){PERRMR=mr;g.updateMatrixWorld(true);const cc=g.localToWorld(V(0,1.62,.045)),nrm=V(0,0,1).transformDirection(g.matrixWorld);
+      /* 7 déc. (user): touching the Perruques mirror frames it, like the Coiffure one (its videos will come later) */
+      PERRW={name:'Perruques',perr:true,wing:'ext',g,center:cc.clone(),frame:()=>{const tv=Math.tan(T.MathUtils.degToRad(fovFor(cam.aspect,'focus'))/2),th=tv*vAsp(),d=Math.max(.6/tv,.5/th)+.05;return{pos:cc.clone().addScaledVector(nrm,d),look:cc.clone()}}};
+      mr.userData={type:'work',w:PERRW,live:true};targets.push(mr)}else{COIFMR=mr;g.updateMatrixWorld(true);const cc=g.localToWorld(V(0,1.62,.045)),nrm=V(0,0,1).transformDirection(g.matrixWorld);
       COIFW={name:'Coiffure',coif:true,wing:'ext',g,center:cc.clone(),rt:V(1,0,0).transformDirection(g.matrixWorld),frame:()=>{const tv=Math.tan(T.MathUtils.degToRad(fovFor(cam.aspect,'focus'))/2),th=tv*vAsp(),d=Math.max(.6/tv,.5/th)+.05;return{pos:cc.clone().addScaledVector(nrm,d),look:cc.clone()}}};
       mr.userData={type:'work',w:COIFW,live:true};targets.push(mr)}
     const bu=new T.InstancedMesh(BULB,new T.MeshBasicMaterial({color:0xfff1da,toneMapped:false}),14),o=new T.Object3D();let k=0;
@@ -1357,7 +1360,7 @@ function nextStop(d){const L=SEQ[wing];if(!L)return null;
   const M=L.filter(w=>!w.overview),z=cam.position.z;return(d>0?M.find(w=>w.center.z<z-.5):[...M].reverse().find(w=>w.center.z>z+.5))||(d<0?L[0]:null)}
 function stepTo(d){if(!inWing()||fading)return;lastInput=time;uses++;const t=nextStop(d);if(!t){if(d>0)toHall();return}setFocus(t)}
 /* back goes up one level: product → its range, range → extensions entrance, nail work → nails entrance, entrance → hall */
-function backTarget(){if(state!=='focus')return null;const w=focus.w;if(w.coif)return WOV.ext;if(w.drink)return BARW;if(w.bar)return null;if(isProduct(w))return ALC[GAMMES.indexOf(w.gm)];if(w.alcove)return WOV.ext;if(!w.overview)return WOV[wingOf(w)];return null}
+function backTarget(){if(state!=='focus')return null;const w=focus.w;if(w.coif||w.perr)return WOV.ext;if(w.drink)return BARW;if(w.bar)return null;if(isProduct(w))return ALC[GAMMES.indexOf(w.gm)];if(w.alcove)return WOV.ext;if(!w.overview)return WOV[wingOf(w)];return null}
 /* inside the Hair wing, the category lists (Wigs, then a type of wig) are one level each */
 const hcatUp=()=>{if(wing!=='ext'||!hcat)return null;const w=state==='focus'?focus.w:null;if(w&&(isProduct(w)||w.hair||w.alcove))return null;return hcat.startsWith('Wigs:')?'Wigs':'Catégories'};
 function goBack(){if(fading){afterFade(goBack);return}lastInput=time;if(hcatUp()){hcat=hcat.startsWith('Wigs:')?'Wigs':null;ui();return}const t=backTarget();if(t)setFocus(t);else toHall()}
@@ -1532,8 +1535,8 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),lookDir=d=>[Math.atan2(-d.x,-d
 let ring=null,hover=null;
 /* 7 déc. (user): the floor ring carries an arrow pointing the way you will walk (aimRing turns it, from the camera to the ring) */
 function rings(){const arw=new T.Shape();arw.moveTo(0,.13);arw.lineTo(.1,.01);arw.lineTo(.045,.01);arw.lineTo(.045,-.11);arw.lineTo(-.045,-.11);arw.lineTo(-.045,.01);arw.lineTo(-.1,.01);arw.closePath();
-  const mk=o=>{const mat=new T.MeshBasicMaterial({color:0xf6ead8,transparent:true,opacity:o,depthWrite:false,toneMapped:false}),g=new T.Group();g.material=mat;
-    [new T.RingGeometry(.15,.19,48),new T.ShapeGeometry(arw)].forEach(geo=>{const m=new T.Mesh(geo,mat);m.rotation.x=-Math.PI/2;m.renderOrder=3;g.add(m)});S.add(g);return g};ring=mk(0);hover=mk(.6);hover.visible=false}
+  const mk=o=>{const mat=new T.MeshBasicMaterial({color:0xc4506a,transparent:true,opacity:o,depthWrite:false,toneMapped:false}),g=new T.Group();g.material=mat;
+    [new T.RingGeometry(.15,.19,48),new T.ShapeGeometry(arw)].forEach(geo=>{const m=new T.Mesh(geo,mat);m.rotation.x=-Math.PI/2;m.renderOrder=3;g.add(m)});S.add(g);return g};ring=mk(0);hover=mk(.95);hover.visible=false}
 function aimRing(g,p){const dx=p.x-cam.position.x,dz=p.z-cam.position.z;if(dx*dx+dz*dz>1e-4)g.rotation.y=Math.atan2(-dx,-dz)}
 function update(dt){time+=dt;street(dt);const k=1-Math.exp(-dt*6);let tYaw=0,tPitch=0,rate=5;
   cam.fov+=(fovFor(cam.aspect,isHall()||state==='tour'?'hall':state)-cam.fov)*k;vShift+=((state==='focus'?uiShift:0)-vShift)*k;hShift+=((PANEL&&(state==='free'||state==='focus')?-PW/2:0)-hShift)*k;
@@ -1695,6 +1698,11 @@ function tags(){const box=$('tags');
     const el=document.createElement('button');el.className='sign';el.type='button';el.hidden=true;el.innerHTML='<span>'+t+'</span>'+ARW;
     el.setAttribute('aria-label',wg?'Aller vers '+t:'Entrer dans la galerie');
     el.onclick=()=>{lastInput=time;if(wg==='spa')setFocus(SPADOOR);else if(wg)enterWing(wg);else enter()};box.appendChild(el);SIGNS.push({el,wing:wg,at,top:V(at.x,top,at.z),side:Math.sign(at.x),lft:wg==='spa'})});
+  /* 7 déc. (user): from the entrance, the Bar Beauty (left) and the gift card (right) are announced at the screen's edge like the doors;
+     only while they are off screen (in view, their own marker / « Carte cadeau » button takes over) */
+  [['Bar Beauty',V(-4.3,1.15,3.45),()=>setFocus(BARW)],['Carte cadeau',V(3.75,1.42,4),()=>toGift()]].forEach(([t,at,go])=>{
+    const el=document.createElement('button');el.className='sign';el.type='button';el.hidden=true;el.innerHTML='<span>'+t+'</span>'+ARW;el.setAttribute('aria-label','Aller vers '+t);
+    el.onclick=()=>{lastInput=time;go()};box.appendChild(el);SIGNS.push({el,wing:'hall',edgeOnly:true,at,top:at.clone(),side:Math.sign(at.x)})});
   /* products: a marker on every work */
   const add=(w,lx,ly,lz,label)=>{const el=document.createElement('div');el.className='mk';el.hidden=true;
     el.innerHTML='<span class="dot"></span><button type="button"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i><span></span></button>';el.querySelector('button span').textContent=label;
@@ -1723,6 +1731,7 @@ function tags3d(dt){const W=innerWidth,H=innerHeight,busy=fading||state==='enter
     const out=p.back||p.x<m+w*s/2||p.x>W-m-w*s/2||p.y<m||p.y>H-90;
        /* in view: the museum sign above the opening is the button */
     if(out&&g.wing&&PANEL){g.el.hidden=true;return}
+    if(g.edgeOnly&&!(p.back||p.x<0||p.x>W)){g.el.hidden=true;return}   /* on screen at all: its own marker shows it */
     if(out&&g.wing){const left=p.back?g.side<0:p.x<W/2;g.el.classList.add('edge');g.el.classList.toggle('l',left);g.el.lastElementChild.outerHTML=left?ARL:ARW;
       edges.push({g,left,w,x:left?m:W-m-w});return}
     g.el.classList.remove('edge');g.el.classList.toggle('l',!!g.lft);{const want=g.lft?'M19 12H5':'M5 12h14';if(g.el.lastElementChild.innerHTML.indexOf(want)<0)g.el.lastElementChild.outerHTML=g.lft?ARL:ARW}   /* « ← Spa »: arrow first, pointing left */
