@@ -535,8 +535,8 @@ function build(){
   lightP(0xffd9b0,.55,9,NX.c,2.6,-4.5);lightP(0xffd9b0,.55,9,NX.c,2.6,-11.5);
   /* 8 déc. (user): the salon's round watercolour logo (deco/logo-rond.webp, same as behind the counter) in place of the pink back-lit disc */
   {const t=photoLoader.load('deco/logo-rond.webp');t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
-    const mt=new T.MeshBasicMaterial({map:t,transparent:true,alphaTest:.02,depthWrite:false,toneMapped:false});mt.color.setScalar(.95);const m=plane(1.3,1.3,mt);m.position.set(NX.c,2.25,NX.end+.03);m.userData.noCast=true;S.add(m);
-    const bg=new T.Mesh(new T.CircleGeometry(.64,96),new T.MeshBasicMaterial({color:new T.Color('#f4ece4').convertSRGBToLinear(),toneMapped:false}));bg.position.set(NX.c,2.25,NX.end+.015);S.add(bg)}   /* a pale cream disc behind it, so the watercolour reads on the pink wall; high, above « ← Spa » */
+    const mt=new T.MeshBasicMaterial({map:t,transparent:true,alphaTest:.02,depthWrite:false,toneMapped:false});mt.color.setScalar(.95);const m=plane(1,1,mt);m.position.set(NX.c,2.2,NX.end+.03);m.userData.noCast=true;S.add(m);
+    const bg=new T.Mesh(new T.CircleGeometry(.49,96),new T.MeshBasicMaterial({color:new T.Color('#f4ece4').convertSRGBToLinear(),toneMapped:false}));bg.position.set(NX.c,2.2,NX.end+.015);S.add(bg)}   /* a pale cream disc behind it, so the watercolour reads on the pink wall; high, above « ← Spa » */
   lightP(0xff5fa0,1.2*2.5,10,NX.c,1.8,NX.end+1.2);
   /* slanted oak and brass shelf with gel bottles */
   {const g=new T.Group(),ys=[.55,.95,1.35,1.75,2.15];ys.forEach(y=>box(1.3,.03,.26,M.wood,0,y,.14,g));[-1,1].forEach(s=>{const u=box(.02,2.5,.02,M.brass,s*.66,1.25,.14,g);u.rotation.z=s*.08});
@@ -1655,7 +1655,7 @@ const TOUR_S=4.8;
 const toGift=()=>jump(()=>{focus=null;wing=null;state='free';cam.position.set(1.4,EYE,4.1);goal.copy(cam.position);yaw=yawT=-Math.PI/2;pitch=pitchT=.02;moved=true;ui()});
 const TOUR=[
   {n:'Nails',t:'Nos poses en gel : simple, chrome, cat eye, French, nail art. Choisissez la forme, la longueur et la couleur.',pos:()=>P(0,5.4),at:()=>V(NX.c,1.45,-.3),r:.3,go:()=>enterWing('nails')},
-  {n:'Hair',t:'Nos cinq gammes de cheveux : bundles, ponytails, clip-ins et perruques, avec longueurs et prix.',pos:()=>P(0,5.4),at:()=>V(EX.c,1.45,-.3),r:.3,go:()=>enterWing('ext')},
+  {n:'Hair',t:'Nos cinq gammes de cheveux : bundles, ponytails, clip-ins et perruques, avec leurs longueurs.',pos:()=>P(0,5.4),at:()=>V(EX.c,1.45,-.3),r:.3,go:()=>enterWing('ext')},
   {n:'Spa',t:'Soin du visage, épilation, hammam et massage, au fond du couloir Nails.',pos:()=>P(-1.8,-10.2),at:()=>V(NX.l-.3,1.3,SPD),r:.22,go:()=>setFocus(SPADOOR)},
   {n:'Bar Beauty',t:'Nos boissons, à déguster pendant votre soin.',pos:()=>P(0,5.4),at:()=>V(-4.3,1.15,3.45),r:.24,go:()=>setFocus(BARW)},
   {n:'Carte cadeau',t:'Le cadeau parfait, à offrir en ligne.',pos:()=>P(0,5.4),at:()=>GIFT.getWorldPosition(V(0,0,0)),r:.22,go:toGift}];
@@ -1683,7 +1683,7 @@ function tourTick(dt){if(!tourOn)return;if(state!=='free'||wing){closeTour();ret
 /* ================= v29: on the first arrival in each part, a small focus of the same kind on its main element, once ================= */
 const HINTS=[
   [w=>w===WOV.nails,'nails',()=>{let b=NAILS[0],bd=1e9;NAILS.forEach(x=>{const p=proj(x.center,sq),d=Math.hypot(p.x-innerWidth/2,p.y-innerHeight*.45);if(!p.back&&p.x>40&&p.x<innerWidth-40&&d<bd){bd=d;b=x}});return b.center},.15,'Touchez un ongle pour le voir de près'],
-  [w=>!!w.alcove,'alc',w=>{let b=null,bd=1e9;PROD.get(w.gm).forEach(x=>{const p=proj(x.center,sq),d=Math.hypot(p.x-innerWidth/2,p.y-innerHeight*.45);if(!p.back&&d<bd){bd=d;b=x}});return(b||w).center},.17,'Touchez un produit pour voir ses longueurs et son prix'],
+  [w=>!!w.alcove,'alc',w=>{let b=null,bd=1e9;PROD.get(w.gm).forEach(x=>{const p=proj(x.center,sq),d=Math.hypot(p.x-innerWidth/2,p.y-innerHeight*.45);if(!p.back&&d<bd){bd=d;b=x}});return(b||w).center},.17,'Touchez un produit pour voir ses longueurs'],
   [w=>w===BARW,'bar',()=>BARW.center.clone().add(V(0,.1,0)),.28,'Touchez une boisson pour la voir de près']];
 const HINTSEEN=new Set();let hint=null;
 function hintTick(){const el=$('hint');
