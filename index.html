@@ -414,7 +414,7 @@ const fcfa=v=>v?v.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' '):'00 000'
    no video for this product → the photo stays. The bundle videos of videos/textures/ are no longer used (a bundle is not a wig). */
 const PVID_N={'Closure wig':'closure','Clips ins':'clips','U-part wig':'upart','Tape-ins':'tapein','Flip over wig':'flip','Ready-made ponytail':'ponytail'};
 const PVID={straight:['closure','clips','tapein','flip','ponytail'],kinky:['closure','clips','upart','tapein','ponytail'],wave:['closure','tapein','ponytail'],deep:['closure','flip']};
-const vidOf=w=>{const k=PVID_N[w.name];return k&&(PVID[w.gm.k]||[]).includes(k)?'produits/'+w.gm.k+'-'+k:null},VID_WAIT=3;
+const vidOf=w=>{const k=PVID_N[w.name];return k&&(PVID[w.gm.k]||[]).includes(k)?'produits/'+w.gm.k+'-'+k:null},VID_WAIT=2;   /* 8 déc. (user): 2 s instead of 3 */
 /* hairstyles carousel (B15) */
 const COIFF=[['Chignon 1','salon/chignon-1.mp4','contain'],['Chignon 2','salon/chignon-2.mp4','contain'],['Chignon 3','salon/chignon-3.mp4','cover'],
   ['Half up half down · U part wig','salon/halfup-upart.mp4','contain'],['Half up half down · Anneaux Nefertiti Kinky','salon/halfup-anneaux-nefertiti.mp4','contain'],['Half up half down · Tape-ins Salma Straight','salon/halfup-tapeins-salma.mp4','contain'],
