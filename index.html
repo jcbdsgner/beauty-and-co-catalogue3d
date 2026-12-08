@@ -892,14 +892,14 @@ function buildWork(w){const g=new T.Group();g.position.set(w.side>0?NX.l:NX.r,0,
   /* B1: wider plinth, a nail almost twice as big, and a soft halo on the wall behind it, so every finish reads from the wing entrance */
   const pl=box(.4,1.2,.4,new T.MeshStandardMaterial({color:0xf1ebe5,roughness:.32,envMapIntensity:.6}),0,.6,.36,g);box(.42,.018,.42,M.brass,0,1.209,.36,g);
   const rod=new T.Mesh(new T.CylinderGeometry(.006,.006,.12,12),M.brass);rod.position.set(0,1.27,.36);g.add(rod);
-  const halo=plane(1.5,1.5,NAILHALO());halo.position.set(0,1.55,.012);halo.userData.noCast=true;g.add(halo);
+  if(w.f!=='art'){const halo=plane(1.5,1.5,NAILHALO());halo.position.set(0,1.55,.012);halo.userData.noCast=true;g.add(halo)}   /* 8 déc.: no glow behind the real nail arts either */
   const ng=new T.Group();ng.position.set(0,1.52,.36);ng.scale.setScalar(2.35);g.add(ng);   /* showroom size, readable from the corridor */
   const nail=nailRig(w);ng.add(nail);w.ng=ng;w.tilt={x:-.22,y:0};
   nailInit(w);w.shape='amande';w.len='mi';nailLook(w,w.ci,true);
   if(w.f==='art'){w.c=NART.map(a=>a.t);w.sel=ARTSTART;WIGQ.push(()=>artShow(w,ARTSTART))}   /* the procedural nail stays until the GLB is there */
   [nail,pl].forEach(o=>{o.userData={type:'work',w};targets.push(o)});
   const an=new T.Group();an.position.z=.36;g.add(an);
-  g.updateMatrixWorld(true);w.g=g;w.center=g.localToWorld(V(0,1.52,.36));w.fx=fixture(g,0,1.5,.95);w.sweep=false;
+  g.updateMatrixWorld(true);w.g=g;w.center=g.localToWorld(V(0,1.52,.36));w.fx=w.f==='art'?null:fixture(g,0,1.5,.95);w.sweep=false;   /* 8 déc. (user): no spot on Nail art, it altered the real nail arts */
   /* aimed low: the nail sits above the swatch row */
   w.frame=()=>frameFocus(an,0,1.52,.56,.4)}
 let NHALO=null;const NAILHALO=()=>NHALO||(NHALO=new T.MeshBasicMaterial({map:radial([[0,'rgba(255,236,226,.55)'],[.4,'rgba(255,214,204,.22)'],[1,'rgba(255,214,204,0)']]),transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
