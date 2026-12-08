@@ -408,7 +408,11 @@ const fcfa=v=>v?v.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' '):'00 000'
 /* 7 déc. (user): one video per texture, the same for every product of the range; it plays in the product's frame once you
    have stayed 2 s on it. 7 déc. (user): plays by itself 3 s after you stop on the product (no play button). Drive « textures » folder, originals in ../sources-videos-textures/. 640×800 = the whole video on its own blur.
    So Deep Wave: no video yet (nothing in the folder) */
-const VID={straight:'textures/straight',kinky:'textures/kinky',wave:'textures/wave'},VID_WAIT=3;
+/* 8 déc. (user): each product plays its OWN video (same texture AND same product type) — the one its photo comes from;
+   no video for this product → the photo stays. The bundle videos of videos/textures/ are no longer used (a bundle is not a wig). */
+const PVID_N={'Closure wig':'closure','Clips ins':'clips','U-part wig':'upart','Tape-ins':'tapein','Flip over wig':'flip','Ready-made ponytail':'ponytail'};
+const PVID={straight:['closure','clips','tapein','flip','ponytail'],kinky:['closure','clips','upart','tapein','ponytail'],wave:['closure','tapein','ponytail'],deep:['closure','flip']};
+const vidOf=w=>{const k=PVID_N[w.name];return k&&(PVID[w.gm.k]||[]).includes(k)?'produits/'+w.gm.k+'-'+k:null},VID_WAIT=3;
 /* hairstyles carousel (B15) */
 const COIFF=[['Chignon 1','salon/chignon-1.mp4','contain'],['Chignon 2','salon/chignon-2.mp4','contain'],['Chignon 3','salon/chignon-3.mp4','cover'],
   ['Half up half down · U part wig','salon/halfup-upart.mp4','contain'],['Half up half down · Anneaux Nefertiti Kinky','salon/halfup-anneaux-nefertiti.mp4','contain'],['Half up half down · Tape-ins Salma Straight','salon/halfup-tapeins-salma.mp4','contain'],
@@ -1635,7 +1639,7 @@ function update(dt){time+=dt;street(dt);const k=1-Math.exp(-dt*6);let tYaw=0,tPi
 let vidCur=null,vidEl=null,vidReq=null,vidAt=0;   /* 7 déc. (user): no play button again; the video starts by itself 3 s after you stop on a product (vidReq = that product) */
 function videoFor(w){if(w!==vidReq){vidReq=null;if(w){if(vidAt.w!==w)vidAt={w,t:time};if(time-vidAt.t>=VID_WAIT)vidReq=w}else vidAt=0}if(w!==vidReq)w=null;if(w===vidCur)return;
   if(vidCur&&vidCur.ph){vidCur.ph.material.map=vidCur.photo;vidCur.ph.material.needsUpdate=true;if(vidEl){vidEl.pause();vidEl.removeAttribute('src');vidEl.load();vidEl=null}}
-  vidCur=w;const f=w&&VID[w.gm.k];if(!f)return;
+  vidCur=w;const f=w&&vidOf(w);if(!f)return;
   const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.src='videos/'+f+'.mp4';vidEl=v;
   v.addEventListener('loadeddata',()=>{if(vidEl!==v)return;const t=new T.VideoTexture(v);t.colorSpace=T.SRGBColorSpace;coverFit(t,v.videoWidth/v.videoHeight);w.ph.material.map=t;w.ph.material.needsUpdate=true},{once:true});
   v.play().catch(()=>{})}
