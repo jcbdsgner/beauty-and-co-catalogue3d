@@ -1819,13 +1819,17 @@ function tags3d(dt){const W=innerWidth,H=innerHeight,busy=fading||state==='enter
     if(occ)k.vis=!blocked(cam.position,k.at);if(!k.vis)return;k.p=p;k.d=d;cand.push(k)});
   cand.sort((a,b)=>(b.go?1:0)-(a.go?1:0)||a.d-b.d);const placed=[];   /* 7 déc.: places (Spa, Atelier, Bar Beauty) are placed first */
   /* two labels never overlap: the farther one waits until you come closer */
-  for(const k of cand){if(placed.length>=(farMk?7:5))break;const tl=k.el.querySelector('button span').textContent.length,lw=k.go?74+tl*10.4:44+tl*8.6,rev=k.p.x>W*.6,r=k.go?{x0:k.p.x-lw/2,x1:k.p.x+lw/2,y0:k.p.y-72,y1:k.p.y}:{x0:rev?k.p.x-lw+22:k.p.x-22,x1:rev?k.p.x+22:k.p.x-22+lw,y0:k.p.y-62,y1:k.p.y};
-    /* far labels converge at the end of a corridor: lift them on a longer stem instead of hiding them */
-    let lift=0;const hit=()=>placed.some(q=>r.x0<q.x1+8&&r.x1>q.x0-8&&r.y0-lift<q.y1&&r.y1-lift>q.y0);
-    while(hit()&&farMk&&lift<300&&r.y0-lift-48>64)lift+=48;   /* 7 déc.: never lifted past the top of the screen */if(hit())continue;r.y0-=lift;r.y1-=lift;k.lift=lift;k.r=r;placed.push(r)}
+  for(const k of cand){if(placed.length>=(farMk?7:5))break;const tl=k.el.querySelector('button span').textContent.length,lw=k.go?74+tl*10.4:44+tl*8.6;
+    /* 8 déc. (user, too crowded and too high on a computer): a label first tries its own height on either side of its dot,
+       then climbs in small steps (12 px); only the button counts as taken, not the stem */
+    const box=rv=>k.go?{x0:k.p.x-lw/2,x1:k.p.x+lw/2,y0:k.p.y-70,y1:k.p.y-16}:{x0:rv?k.p.x-lw+22:k.p.x-22,x1:rv?k.p.x+22:k.p.x-22+lw,y0:k.p.y-60,y1:k.p.y-16};
+    const hit=(r,l)=>placed.some(q=>r.x0<q.x1+8&&r.x1>q.x0-8&&r.y0-l<q.y1+4&&r.y1-l>q.y0-4)||r.x0<6||r.x1>W-6||!k.go&&cand.some(o=>o!==k&&o.p.x>r.x0-6&&o.p.x<r.x1+6&&r.y0-l<o.p.y&&r.y1-l>o.p.y-60);   /* never off screen; a label never sits over another marker's dot and the foot of its stem (signs like « ← Spa » are placed first and keep their spot) */
+    const pref=k.p.x>W*.6;let best=null;
+    for(let lift=0;lift<=(farMk?300:0)&&!best;lift+=12)for(const rv of k.go?[false]:[pref,!pref]){const r=box(rv);if(lift&&r.y0-lift<64)continue;if(!hit(r,lift)){best={r,rv,lift};break}}
+    if(!best)continue;const r=best.r;r.y0-=best.lift;r.y1-=best.lift;k.lift=best.lift;k.rev=best.rv;k.r=r;placed.push(r)}
   cand.splice(0,cand.length,...cand.filter(k=>k.r&&placed.includes(k.r)));
   {const zk=pulseZone();if(zk&&!PULSED.has(zk)&&!pulseEl&&cand.length&&!tourOn&&!hint&&!fading){PULSED.add(zk);const e=cand[0].el;e.classList.add('pulse');pulseEl=e;setTimeout(()=>{e.classList.remove('pulse');pulseEl=null},3400)}}
-  MKS.forEach(k=>{const on=cand.includes(k);k.el.hidden=!on;if(!on)return;k.el.classList.toggle('rev',k.p.x>W*.6);k.el.style.setProperty('--lift',(k.lift||0)+'px');k.el.style.transform=`translate3d(${k.p.x}px,${k.p.y}px,0)`})}
+  MKS.forEach(k=>{const on=cand.includes(k);k.el.hidden=!on;if(!on)return;k.el.classList.toggle('rev',!!k.rev);k.el.style.setProperty('--lift',(k.lift||0)+'px');k.el.style.transform=`translate3d(${k.p.x}px,${k.p.y}px,0)`})}
 
 /* 7 déc.: turn towards the way you came in, and a big « Sortir » comes in front of you.
    Hall → the street; a corridor → the hall; the spa → the Nails corridor (one level back, named) */
