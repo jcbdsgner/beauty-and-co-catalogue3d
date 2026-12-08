@@ -123,6 +123,8 @@ body.panel #navl #exit{position:fixed;top:calc(14px + env(safe-area-inset-top,0p
 .sign.edge{padding:0 22px 0 14px}.sign.edge::before,.sign.edge::after{display:none}
 .sign.edge.l{flex-direction:row-reverse;padding:0 14px 0 22px}
 .sign.l:not(.edge){flex-direction:row-reverse;padding:0 22px 0 18px}
+/* 8 déc. (user): a sign hanging over its door has no arrow; the arrow only appears when the sign sits at the screen's edge (it then points to the door) */
+.sign:not(.edge){padding:0 24px}.sign:not(.edge) svg{display:none}
 .sign:focus-visible{outline:2px solid #f3e7dc;outline-offset:4px}
 @media (hover:hover){.sign:hover{background:#ffe2de}.sign:hover svg{transform:translateX(3px)}.sign.edge.l:hover svg{transform:translateX(-3px)}}
 /* destinations: every place of the current level named on its own button; where you are is pink. No arrows to guess. */
