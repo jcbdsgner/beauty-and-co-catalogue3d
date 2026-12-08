@@ -937,9 +937,10 @@ function productTex(gm,file,name){file=PHOTOS_REELLES&&file?'backup-photos-produ
   /* 7 déc.: no photo and no wig view yet (tape-ins): the product's name, until the photo arrives */
   g.fillStyle='#8c6a3e';g.textAlign='center';g.textBaseline='middle';g.font='56px Prata, Georgia, serif';g.fillText(name,200,240);g.fillRect(150,290,100,2);return tex(c)}
 function productFrame(gm,p,x,z,ry,sc=1){const w={name:p[0],gm,li:0},g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;S.add(g);if(sc!==1){g.scale.setScalar(sc);g.position.y=1.6*(1-sc)}
-  const FW=.62,FH=.78,CY=1.6,t=.04;[[0,FH/2-t/2,FW,t],[0,-FH/2+t/2,FW,t],[-FW/2+t/2,0,t,FH],[FW/2-t/2,0,t,FH]].forEach(([xx,y,ww,hh])=>box(ww,hh,.045,M.bronze,xx,CY+y,.023,g));
+  const FW=.62,FH=.75,CY=1.6,t=.04;   /* 8 déc. (user): thinner white mat (~1 cm), the photo/video takes the room */
+  [[0,FH/2-t/2,FW,t],[0,-FH/2+t/2,FW,t],[-FW/2+t/2,0,t,FH],[FW/2-t/2,0,t,FH]].forEach(([xx,y,ww,hh])=>box(ww,hh,.045,M.bronze,xx,CY+y,.023,g));
   box(FW-2*t,FH-2*t,.01,new T.MeshStandardMaterial({color:0xe9e2d8,roughness:.95,envMapIntensity:.15}),0,CY,.01,g);
-  const ph=new T.Mesh(new T.PlaneGeometry(.42,.525),new T.MeshStandardMaterial({map:productTex(gm,p[1],p[0]),roughness:.6,envMapIntensity:.1}));ph.position.set(0,CY+.015,.016);g.add(ph);
+  const ph=new T.Mesh(new T.PlaneGeometry(.52,.65),new T.MeshStandardMaterial({map:productTex(gm,p[1],p[0]),roughness:.6,envMapIntensity:.1}));ph.position.set(0,CY,.016);g.add(ph);
   ph.userData={type:'work',w};targets.push(ph);w.ph=ph;w.photo=ph.material.map;
   g.updateMatrixWorld(true);w.g=g;w.center=g.localToWorld(V(0,1.55,0));w.fx=null;/* alcove photos: lit by the alcove's own soft light, no spot */
   w.frame=()=>frameFocus(g,0,1.45,.8,.62);return w}   /* B6: a step back, the whole frame and its surroundings in view */
