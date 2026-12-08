@@ -1620,7 +1620,7 @@ function update(dt){time+=dt;street(dt);const k=1-Math.exp(-dt*6);let tYaw=0,tPi
   /* v33: from inside, the door glass is frosted (the street opposite is empty at night); from outside it stays clear so you see in */
   {const m=panes[0]&&panes[0].children[0].material,ins=cam.position.z<7.05;if(m&&m.userData.ins!==ins){m.userData.ins=ins;m.opacity=ins?.82:.12;m.color.set(ins?0xeadfd4:0xa9b8bb);m.roughness=ins?.6:.02;m.envMapIntensity=ins?.3:1.4}}
   if(GIFT&&!RM){GIFT.position.y=1.42+Math.sin(time*1.1)*.02}BILL.forEach(m=>{m.rotation.y=Math.atan2(cam.position.x-m.position.x,cam.position.z-m.position.z)});
-  tourTick(dt);hintTick();tags3d(dt);exitTick();gateTick();videoFor(state==='focus'&&isProduct(focus.w)&&focus.w.ph?focus.w:null);coifTick();
+  tourTick(dt);hintTick();tags3d(dt);exitTick();gateTick();videoFor(state==='focus'&&isProduct(focus.w)&&focus.w.ph?focus.w:(state==='free'||(state==='focus'&&focus.w.alcove))?nearProd():null);coifTick();
   /* B8: the busts turn slowly, like the nails, so the wig shows its sides */
   if(!RM)EXTW.forEach((w,i)=>{if(w.hair)w.head.rotation.y=Math.sin(time*.42+i*1.3)*.75});
   EXTW.forEach(w=>{if(w.ht!=null){w.ht=Math.min(1,w.ht+dt*2.2);w.hm.color.copy(w.from).lerp(w.hc,ease(w.ht));if(w.ht>=1)w.ht=null}});
@@ -1639,6 +1639,13 @@ function update(dt){time+=dt;street(dt);const k=1-Math.exp(-dt*6);let tYaw=0,tPi
 
 
 /* ================= B13: the product's video plays inside its frame ================= */
+/* 8 déc. (user): no click needed: standing in front of a product's frame (≤ 2.6 m, facing it, looking at it) plays its video too */
+const npD=V(0,0,0),npF=V(0,0,0),npN=V(0,0,0);
+function nearProd(){if(fading)return null;cam.getWorldDirection(npF);let b=null,bs=1e9;
+  for(const w of EXTW){if(!w.ph||!isProduct(w)||!vidOf(w))continue;npD.subVectors(w.center,cam.position);const d=npD.length();if(d>2.6||d<.05)continue;
+    npN.set(0,0,1).transformDirection(w.g.matrixWorld);if(npN.dot(npD)>-.3*d)continue;   /* in front of the frame, not beside or behind it */
+    const c=npF.dot(npD)/d;if(c<.9)continue;const sc=d*(2-c);if(sc<bs){bs=sc;b=w}}   /* within ~25° of where you look; the nearest, most centred wins */
+  return b}
 /* loaded only when you look at that product, released when you leave it (3 videos, 6 MB in all) */
 let vidCur=null,vidEl=null,vidReq=null,vidAt=0;   /* 7 déc. (user): no play button again; the video starts by itself 3 s after you stop on a product (vidReq = that product) */
 function videoFor(w){if(w!==vidReq){vidReq=null;if(w){if(vidAt.w!==w)vidAt={w,t:time};if(time-vidAt.t>=VID_WAIT)vidReq=w}else vidAt=0}if(w!==vidReq)w=null;if(w===vidCur)return;
