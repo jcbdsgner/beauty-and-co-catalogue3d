@@ -926,11 +926,13 @@ const APERCU={'U-part wig':'-upart','Flip over wig':'-flip','Closure wig':'','Ta
 /* 7 déc.: the studio views replace the real photos everywhere; the photos are kept in photos/backup-photos-produits/ (named <range>_<product>), set to true to show them again */
 const PHOTOS_REELLES=false;
 /* 7 déc.: Salma Straight, frames taken at the start of the client's videos (sources-videos-salma/) */
+/* 8 déc. (user): back to the studio views (3D poses) on the frames; the frames from the client's videos are kept, set PHOTOS_VIDEO to true to show them again */
+const PHOTOS_VIDEO=false;
 const VIDEO_PHOTOS={'straight':{'Closure wig':'salma-closure.jpg','Clips ins':'salma-clips.jpg','Tape-ins':'salma-tapein.jpg','Flip over wig':'salma-flip.jpg','Ready-made ponytail':'salma-ponytail.jpg'},
   'kinky':{'Closure wig':'nefertiti-closure.jpg','Clips ins':'nefertiti-clips.jpg','U-part wig':'nefertiti-upart.jpg','Tape-ins':'nefertiti-tapein.jpg','Ready-made ponytail':'nefertiti-ponytail.jpg'},
   'wave':{'Closure wig':'beccy-closure.jpg','Tape-ins':'beccy-tapein.jpg','Ready-made ponytail':'beccy-ponytail.jpg'},
   'deep':{'Closure wig':'deep-closure.jpg','Flip over wig':'deep-flip.jpg'}};   /* 8 déc.: same for the 3 other textures (sources-videos-nefertiti|beccy|deep/) */
-function productTex(gm,file,name){file=PHOTOS_REELLES&&file?'backup-photos-produits/'+file:(VIDEO_PHOTOS[gm.k]||{})[name]||null;file=file||(name in APERCU&&!NOAPERCU.has(gm.k+APERCU[name])?'apercu-'+gm.k+APERCU[name]+'.jpg':null);if(file){const t=photoLoader.load('photos/'+file,t=>coverFit(t,t.image.width/t.image.height));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+function productTex(gm,file,name){file=PHOTOS_REELLES&&file?'backup-photos-produits/'+file:(PHOTOS_VIDEO&&(VIDEO_PHOTOS[gm.k]||{})[name])||null;file=file||(name in APERCU&&!NOAPERCU.has(gm.k+APERCU[name])?'apercu-'+gm.k+APERCU[name]+'.jpg':null);if(file){const t=photoLoader.load('photos/'+file,t=>coverFit(t,t.image.width/t.image.height));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
   const[c,g]=cnv(400,500),bg=g.createLinearGradient(0,0,0,500);bg.addColorStop(0,'#efe7dd');bg.addColorStop(1,'#d9cbbb');g.fillStyle=bg;g.fillRect(0,0,400,500);
   /* 7 déc.: no photo and no wig view yet (tape-ins): the product's name, until the photo arrives */
   g.fillStyle='#8c6a3e';g.textAlign='center';g.textBaseline='middle';g.font='56px Prata, Georgia, serif';g.fillText(name,200,240);g.fillRect(150,290,100,2);return tex(c)}
