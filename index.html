@@ -1766,7 +1766,7 @@ function tags(){const box=$('tags');
   /* B19: « Bar Beauty » marker; touching it walks you to the little table and looks at the cocktail */
   if(BAR&&BARW){add({name:'Bar Beauty',bar:true,g:BAR,far:true,act:()=>setFocus(BARW)},0,1.45,0,'Bar Beauty');goMk()}
   /* 7 déc.: « + Spa » on the gold curtain, seen from the Nails corridor entrance; touching it goes straight to the spa (film the first time) */
-  {const g=new T.Group();g.position.set(NX.l+.45,0,SPD+.5);g.rotation.y=Math.PI/2;S.add(g);g.updateMatrixWorld(true);add({name:'Spa',spaDoor:true,g,far:true,act:()=>setFocus(SPADOOR)},0,1.3,0,'Spa');goMk(true)}   /* 8 déc. (user): lower, a little toward the middle, so it never crosses the « + Atelier » stem
+  {const g=new T.Group();g.position.set(NX.c,0,SPD+.5);S.add(g);g.updateMatrixWorld(true);add({name:'Spa',spaDoor:true,g,far:true,act:()=>setFocus(SPADOOR)},0,.8,0,'Spa');goMk(true)}   /* 8 déc. (user): centered in the corridor and low, under the nail markers' anchors, so Nail art / Cat eye / Atelier no longer climb to avoid it
   if(STATION)add({name:'Coiffure',coif:true,g:STATION,act:openCoif,center:STATION.position},0,2.2,.06,'Coiffure');
   EXTW.forEach(w=>w.hair?add(w,0,1.55,.3,'Les couleurs'):add(w,0,1.78,.03,w.name));
   /* from the corridor, each alcove opening carries the name of its range */
