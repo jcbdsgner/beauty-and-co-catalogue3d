@@ -1551,7 +1551,8 @@ function tap(x,y){lastInput=time;if(state==='tour'){tourStop();return}if(state==
   if(u&&u.type==='gift'){openGift();return}
   if(u&&(u.type==='work'||u.type==='alcove')){setFocus(u.w);return}
   const p=floorAt();if(p){if(!moved){moved=true;ui()}goal.set(p.x,EYE,p.z);ring.position.set(p.x,.012,p.z);aimRing(ring,p);ring.material.opacity=.9}}
-cv.addEventListener('pointerdown',e=>{down={t:performance.now(),lx:e.clientX,ly:e.clientY,m:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointerdown',e=>{if(vidEl&&vidEl.paused)vidEl.play().catch(()=>{});if(coifV&&coifV.paused)coifV.play().catch(()=>{});   /* 8 déc.: if the phone refused to start a video by itself (iPhone low power mode), the next touch starts it */
+down={t:performance.now(),lx:e.clientX,ly:e.clientY,m:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{
   if(FINE&&e.pointerType==='mouse'){hovX=-(e.clientX/innerWidth-.5)*.5;hovY=-(e.clientY/innerHeight-.5)*.36}
   if(!down){if(FINE&&state==='free'){aim(e.clientX,e.clientY);const p=floorAt(),u=p?null:pick();cv.style.cursor=u&&u.type?'pointer':p?'pointer':'grab';SIGN3D.forEach(m=>{m.material.emissiveIntensity=u&&u.wing===m.userData.wing&&u.sign?.42:.18});if(p&&!pick()){hover.position.set(p.x,.011,p.z);aimRing(hover,p);hover.visible=true}else hover.visible=false}return}
@@ -1644,7 +1645,7 @@ let vidCur=null,vidEl=null,vidReq=null,vidAt=0;   /* 7 déc. (user): no play but
 function videoFor(w){if(w!==vidReq){vidReq=null;if(w){if(vidAt.w!==w)vidAt={w,t:time};if(time-vidAt.t>=VID_WAIT)vidReq=w}else vidAt=0}if(w!==vidReq)w=null;if(w===vidCur)return;
   if(vidCur&&vidCur.ph){vidCur.ph.material.map=vidCur.photo;vidCur.ph.material.needsUpdate=true;if(vidEl){vidEl.pause();vidEl.removeAttribute('src');vidEl.load();vidEl=null}}
   vidCur=w;const f=w&&vidOf(w);if(!f)return;
-  const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.src='videos/'+f+'.mp4';vidEl=v;
+  const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.src='videos/'+f+'.mp4';vidEl=v;   /* 8 déc.: muted attribute too, for iPhone Safari */
   v.addEventListener('loadeddata',()=>{if(vidEl!==v)return;const t=new T.VideoTexture(v);t.colorSpace=T.SRGBColorSpace;coverFit(t,v.videoWidth/v.videoHeight);w.ph.material.map=t;w.ph.material.needsUpdate=true},{once:true});
   v.play().catch(()=>{})}
 /* ================= v29: the tour in focus, after « Entrer » (it replaces the plan) =================
@@ -1706,7 +1707,7 @@ let coifBuilt=false;
 function openCoif(){lastInput=time;if(COIFW)setFocus(COIFW)}
 /* v34: the videos play inside the styling-station mirror, one at a time, with « Précédente » / « Suivante » */
 let coifI=0,coifV=null,coifOn=false,coifNx=null,coifCv=null;   /* coifNx: the next video, loading in advance (only the shown one + the next) */
-const coifVid=i=>{const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.src='videos/'+COIFF[i][1];v.dataset.i=i;return v};
+const coifVid=i=>{const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.src='videos/'+COIFF[i][1];v.dataset.i=i;return v};
 const coifDrop=v=>{if(v){v.pause();v.removeAttribute('src');v.load()}};
 function coifShow(i){coifI=(i+COIFF.length)%COIFF.length;lastInput=time;
   coifDrop(coifV);coifCv=null;
