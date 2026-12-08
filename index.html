@@ -416,6 +416,8 @@ const PVID_N={'Closure wig':'closure','Clips ins':'clips','U-part wig':'upart','
 const PVID={straight:['closure','clips','tapein','flip','ponytail'],kinky:['closure','clips','upart','tapein','ponytail'],wave:['closure','tapein','ponytail'],deep:['closure','flip']};
 const vidOf=w=>{const k=PVID_N[w.name];return k&&(PVID[w.gm.k]||[]).includes(k)?'produits/'+w.gm.k+'-'+k:null},VID_WAIT=.5;   /* 8 déc. (user): half a second (was 3 s, then 2 s) */
 /* hairstyles carousel (B15) */
+/* 8 déc. (user): the Perruques mirror, a carousel like Coiffure, with the Drive « Perruque » folder (wig 1, Wig 2, Wig 5); none of them is in COIFF */
+const PERRF=[['Closure wig · Salma Straight','perruques/wig-1.mp4','contain'],['Wig 2 · ondulée','perruques/wig-2.mp4','contain'],['Wig 5 · lisse','perruques/wig-5.mp4','contain']];
 const COIFF=[['Chignon 1','salon/chignon-1.mp4','contain'],['Chignon 2','salon/chignon-2.mp4','contain'],['Chignon 3','salon/chignon-3.mp4','cover'],
   ['Half up half down · U part wig','salon/halfup-upart.mp4','contain'],['Half up half down · Anneaux Nefertiti Kinky','salon/halfup-anneaux-nefertiti.mp4','contain'],['Half up half down · Tape-ins Salma Straight','salon/halfup-tapeins-salma.mp4','contain'],
   ['Ponytail · Salma Straight','salon/ponytail-salma.mp4','contain'],['Ponytail · Beccy Wave 1','salon/ponytail-beccy-1.mp4','contain'],['Ponytail · Beccy Wave 2','salon/ponytail-beccy-2.mp4','contain'],
@@ -1292,9 +1294,9 @@ function buildDecor(){
     /* v34: the hairstyle videos play in this mirror; touching it (or « Coiffure ») frames it */
     mr.userData.live=true;if(si===1){PERRMR=mr;g.updateMatrixWorld(true);const cc=g.localToWorld(V(0,1.62,.045)),nrm=V(0,0,1).transformDirection(g.matrixWorld);
       /* 7 déc. (user): touching the Perruques mirror frames it, like the Coiffure one (its videos will come later) */
-      PERRW={name:'Perruques',perr:true,wing:'ext',g,center:cc.clone(),frame:()=>{const tv=Math.tan(T.MathUtils.degToRad(fovFor(cam.aspect,'focus'))/2),th=tv*vAsp(),d=Math.max(.6/tv,.5/th)+.05;return{pos:cc.clone().addScaledVector(nrm,d),look:cc.clone()}}};
+      PERRW={name:'Perruques',perr:true,coif:true,L:PERRF,mr,i:0,rt:V(1,0,0).transformDirection(g.matrixWorld),wing:'ext',g,center:cc.clone(),frame:()=>{const tv=Math.tan(T.MathUtils.degToRad(fovFor(cam.aspect,'focus'))/2),th=tv*vAsp(),d=Math.max(.6/tv,.5/th)+.05;return{pos:cc.clone().addScaledVector(nrm,d),look:cc.clone()}}};
       mr.userData={type:'work',w:PERRW,live:true};targets.push(mr)}else{COIFMR=mr;g.updateMatrixWorld(true);const cc=g.localToWorld(V(0,1.62,.045)),nrm=V(0,0,1).transformDirection(g.matrixWorld);
-      COIFW={name:'Coiffure',coif:true,wing:'ext',g,center:cc.clone(),rt:V(1,0,0).transformDirection(g.matrixWorld),frame:()=>{const tv=Math.tan(T.MathUtils.degToRad(fovFor(cam.aspect,'focus'))/2),th=tv*vAsp(),d=Math.max(.6/tv,.5/th)+.05;return{pos:cc.clone().addScaledVector(nrm,d),look:cc.clone()}}};
+      COIFW={name:'Coiffure',coif:true,L:COIFF,mr,i:0,wing:'ext',g,center:cc.clone(),rt:V(1,0,0).transformDirection(g.matrixWorld),frame:()=>{const tv=Math.tan(T.MathUtils.degToRad(fovFor(cam.aspect,'focus'))/2),th=tv*vAsp(),d=Math.max(.6/tv,.5/th)+.05;return{pos:cc.clone().addScaledVector(nrm,d),look:cc.clone()}}};
       mr.userData={type:'work',w:COIFW,live:true};targets.push(mr)}
     const bu=new T.InstancedMesh(BULB,new T.MeshBasicMaterial({color:0xfff1da,toneMapped:false}),14),o=new T.Object3D();let k=0;
     for(let i=0;i<4;i++)[-1,1].forEach(s=>{o.position.set(s*.42,1.24+i*.25,.06);o.scale.setScalar(.026);o.updateMatrix();bu.setMatrixAt(k++,o.matrix)});
@@ -1432,7 +1434,7 @@ function destItems(w){
   if(w&&w.bar)return[...DRINKS.map(x=>({label:x.name,short:x.short,go:()=>setFocus(x),cur:x===w}))];
   if(w&&(isProduct(w)||w.hair||w.alcove))return rowOf(w.gm).map(x=>({label:x.hair?'Les couleurs':x.name,short:x.hair?'Couleurs':SHORT[x.name]||x.name,go:()=>setFocus(x),cur:x===w}));
   if(wing==='ext'){
-    if(!hcat)return ALC.map(a=>({label:a.name,short:SHORT[a.name]||a.name,go:()=>setFocus(a)})).concat([{label:'Coiffure',short:'Coiffure',go:openCoif}]);   /* v36: E1, the ranges, like the « + » in the 3D */
+    if(!hcat)return ALC.map(a=>({label:a.name,short:SHORT[a.name]||a.name,go:()=>setFocus(a)})).concat([{label:'Coiffure',short:'Coiffure',go:openCoif},{label:'Perruques',short:'Perruques',go:()=>{lastInput=time;if(PERRW)setFocus(PERRW)}}]);   /* v36: E1, the ranges, like the « + » in the 3D */
     if(hcat==='Wigs')return[...WIGT.map(t=>({label:t,short:WLAB[t],go:()=>{hcat='Wigs:'+t;ui()}}))];
     const L=hcat.startsWith('Wigs:')?prods(x=>x.name===hcat.slice(5)):prods(x=>catOf(x.name)===hcat);
     return[...L.map(x=>({label:x.gm.name,short:SHORT[x.gm.name]||x.gm.name,go:()=>setFocus(x)}))]}
@@ -1507,7 +1509,7 @@ function crumbs(){const el=$('t1');el.innerHTML='';const w=state==='focus'?focus
      Only the name of what you look at stays: a nail look, a product, a hairstyle video */
   let n='',cls='crumbs plain';
   if(w.f)n=w.f==='art'?NART[w.sel].n:nailDesc(w);
-  else if(w.coif){n=COIFF[coifI][0];cls='crumbs coifname'}
+  else if(w.coif){n=(w.L||COIFF)[w===CW?coifI:w.i][0];cls='crumbs coifname'}
   else if(isProduct(w)||w.hair)n=ALC[GAMMES.indexOf(w.gm)].name+' · '+(w.hair?'Les couleurs':w.name);
   if(!n)return;
   const d=document.createElement('div');d.className=cls;const sp=document.createElement('span');sp.textContent=n;sp.setAttribute('aria-current','location');d.appendChild(sp);el.appendChild(d)}
@@ -1712,25 +1714,26 @@ function openLink(u){lastInput=time;const a=document.createElement('a');a.href=u
 let coifBuilt=false;
 function openCoif(){lastInput=time;if(COIFW)setFocus(COIFW)}
 /* v34: the videos play inside the styling-station mirror, one at a time, with « Précédente » / « Suivante » */
-let coifI=0,coifV=null,coifOn=false,coifNx=null,coifCv=null;   /* coifNx: the next video, loading in advance (only the shown one + the next) */
-const coifVid=i=>{const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.src='videos/'+COIFF[i][1];v.dataset.i=i;return v};
+let CW=null,coifI=0,coifV=null,coifOn=false,coifNx=null,coifCv=null;   /* coifNx: the next video, loading in advance (only the shown one + the next) */
+const coifVid=i=>{const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.src='videos/'+CW.L[i][1];v.dataset.i=i;return v};
 const coifDrop=v=>{if(v){v.pause();v.removeAttribute('src');v.load()}};
-function coifShow(i){coifI=(i+COIFF.length)%COIFF.length;lastInput=time;
+function coifShow(i){coifI=(i+CW.L.length)%CW.L.length;CW.i=coifI;lastInput=time;
   coifDrop(coifV);coifCv=null;
   let v;if(coifNx&&+coifNx.dataset.i===coifI){v=coifNx;coifNx=null}else{coifDrop(coifNx);coifNx=null;v=coifVid(coifI)}coifV=v;
-  {const n=(coifI+1)%COIFF.length;if(n!==coifI){coifNx=coifVid(n);coifNx.load()}}
-  const fit=COIFF[coifI][2];
+  {const n=(coifI+1)%CW.L.length;if(n!==coifI){coifNx=coifVid(n);coifNx.load()}}
+  const fit=CW.L[coifI][2];
   const put=()=>{if(coifV!==v||!coifOn)return;let t;
     if(fit==='contain'){const c=document.createElement('canvas'),sm=document.createElement('canvas');c.width=512;c.height=580;sm.width=16;sm.height=18;
       t=new T.CanvasTexture(c);coifCv={v,t,g:c.getContext('2d'),sm,sg:sm.getContext('2d'),last:-1};coifDraw()}
     else{t=new T.VideoTexture(v);coverFit(t,v.videoWidth/v.videoHeight,.76/.86)}t.colorSpace=T.SRGBColorSpace;
-    const old=COIFMR.material;COIFMR.material=new T.MeshBasicMaterial({map:t,toneMapped:false});if(old!==M.mirror){old.map&&old.map.dispose();old.dispose()}};
+    const mr=CW.mr,old=mr.material;mr.material=new T.MeshBasicMaterial({map:t,toneMapped:false});if(old!==M.mirror){old.map&&old.map.dispose();old.dispose()}};
   if(v.readyState>=2)put();else v.addEventListener('loadeddata',put,{once:true});
   v.play().catch(()=>{});ui()}
-function coifTick(){if(!COIFW)return;const on=state==='focus'&&focus.w===COIFW;coifArrows(on);
-  if(on&&!coifOn){coifOn=true;coifShow(coifI)}
+function coifTick(){if(!COIFW)return;const cur=state==='focus'&&focus.w.coif&&focus.w.L?focus.w:null;
+  if(coifOn&&cur!==CW)coifOff();const on=!!cur;if(on&&!coifOn){CW=cur;coifI=CW.i;coifOn=true;coifShow(coifI)}coifArrows(on);
   if(on&&coifCv)coifDraw();
-  else if(!on&&coifOn){coifOn=false;coifDrop(coifV);coifV=null;coifCv=null;coifDrop(coifNx);coifNx=null;const old=COIFMR.material;COIFMR.material=M.mirror;if(old!==M.mirror){old.map&&old.map.dispose();old.dispose()}}}
+}
+function coifOff(){coifOn=false;coifDrop(coifV);coifV=null;coifCv=null;coifDrop(coifNx);coifNx=null;const mr=CW.mr,old=mr.material;mr.material=M.mirror;if(old!==M.mirror){old.map&&old.map.dispose();old.dispose()}}
 /* 'contain': redraw the mirror's canvas only when the video shows a new frame */
 function coifDraw(){const C=coifCv,v=C.v;if(v.readyState<2||v.currentTime===C.last)return;C.last=v.currentTime;
   const W=512,H=580,vw=v.videoWidth,vh=v.videoHeight,ch=vw*18/16,g=C.g;
@@ -1740,7 +1743,7 @@ function coifDraw(){const C=coifCv,v=C.v;if(v.readyState<2||v.currentTime===C.la
 /* the two arrows sit just outside the lacquered frame (.92 m wide), left = previous, right = next */
 const coifP=V(0,0,0),coifO=V(0,0,0);
 function coifArrows(on){const L=$('coifL'),R=$('coifR');if(L.hidden===on){L.hidden=R.hidden=!on}if(!on)return;
-  [[L,-1],[R,1]].forEach(([el,sd])=>{coifP.copy(COIFW.center).addScaledVector(COIFW.rt,sd*.46);const p=proj(coifP,coifO);
+  [[L,-1],[R,1]].forEach(([el,sd])=>{coifP.copy(CW.center).addScaledVector(CW.rt,sd*.46);const p=proj(coifP,coifO);
     const r2=innerWidth<=700?32:42,x=Math.min(innerWidth-r2-4,Math.max(r2+4,p.x+sd*(r2+8)));el.style.left=x+'px';el.style.top=p.y+'px'})}
 $('coifL').onclick=()=>{uses++;coifShow(coifI-1)};$('coifR').onclick=()=>{uses++;coifShow(coifI+1)};
 function closeCoif(){const el=$('coif');el.hidden=true;el.querySelectorAll('video').forEach(v=>v.pause())}
@@ -1773,6 +1776,7 @@ function tags(){const box=$('tags');
   /* 7 déc.: « + Spa » on the gold curtain, seen from the Nails corridor entrance; touching it goes straight to the spa (film the first time) */
   {const g=new T.Group();g.position.set(NX.c,0,SPD+.5);S.add(g);g.updateMatrixWorld(true);add({name:'Spa',spaDoor:true,g,far:true,act:()=>setFocus(SPADOOR)},0,.45,0,'Spa');goMk(true)}   /* 8 déc. (user): centered in the corridor and low, under the nail markers' anchors, so Nail art / Cat eye / Atelier no longer climb to avoid it
   if(STATION)add({name:'Coiffure',coif:true,g:STATION,act:openCoif,center:STATION.position},0,2.2,.06,'Coiffure');
+  if(PERRST)add({name:'Perruques',coif:true,g:PERRST,act:()=>setFocus(PERRW),center:PERRST.position},0,2.2,.06,'Perruques');
   EXTW.forEach(w=>w.hair?add(w,0,1.55,.3,'Les couleurs'):add(w,0,1.78,.03,w.name));
   /* from the corridor, each alcove opening carries the name of its range */
   ALC.forEach(a=>{const g=new T.Group();g.position.set(EX.r,0,a.zc);g.rotation.y=-Math.PI/2;S.add(g);g.updateMatrixWorld(true);add({...a,g,_a:a},0,2.15,.05,a.name);MKS[MKS.length-1].w=a})}
