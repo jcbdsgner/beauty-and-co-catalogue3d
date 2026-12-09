@@ -870,6 +870,10 @@ function decoTex(r){const key=[r.motif,r.tip,r.col,r.spark,r.hex].join('|');if(D
     [[-1],[1]].forEach(([s])=>{g.beginPath();g.moveTo(x,y);g.lineTo(x+s*62,y-34);g.lineTo(x+s*62,y+34);g.closePath();g.fill();g.stroke()});
     g.beginPath();g.moveTo(x-6,y+8);g.lineTo(x-26,y+70);g.lineTo(x-10,y+64);g.closePath();g.fill();g.beginPath();g.moveTo(x+6,y+8);g.lineTo(x+26,y+70);g.lineTo(x+10,y+64);g.closePath();g.fill();
     specks(120,y-34,y+34,['#ffffff','#dfe9ff'],1.6);dots([[x,y,11]],'#fff8e8')}
+  if(M==='noeudblanc'){   /* 9 déc. (photo cateye-06): a white bow drawn by hand in the middle of the nail: two loops, two crossed tails */
+    const x=128,y=270;g.strokeStyle='#fbf8f4';g.lineWidth=9;g.lineCap='round';g.lineJoin='round';   /* as on the photo: loops below, tails crossing upward */
+    [-1,1].forEach(s2=>{g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+s2*20,y+62,x+s2*86,y+58,x+s2*72,y+12);g.bezierCurveTo(x+s2*62,y-14,x+s2*22,y-8,x,y);g.stroke();
+      g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x-s2*14,y-34,x-s2*30,y-70,x-s2*50,y-104);g.stroke()})}
   if(M==='ruban'){g.strokeStyle='#9e1020';g.lineWidth=6;g.lineCap='round';g.beginPath();g.moveTo(150,0);g.lineTo(150,512);g.moveTo(0,300);g.lineTo(256,300);g.stroke();
     g.lineWidth=5;[[-1],[1]].forEach(([s])=>{g.beginPath();g.ellipse(150+s*28,286,28,14,s*.5,0,Math.PI*2);g.stroke()});g.beginPath();g.moveTo(150,300);g.lineTo(120,360);g.moveTo(150,300);g.lineTo(184,356);g.stroke()}
   if(M==='volutes'){g.strokeStyle='#ffffff';g.lineCap='round';[[9,[[40,512],[30,380],[120,300],[90,170],[160,40]]],[6,[[120,512],[150,400],[80,300],[150,200],[110,0]]],[5,[[220,512],[200,420],[230,300],[180,180],[230,60]]]].forEach(([lw,P])=>{g.lineWidth=lw;g.beginPath();g.moveTo(...P[0]);for(let k=1;k<P.length-1;k++){const m=[(P[k][0]+P[k+1][0])/2,(P[k][1]+P[k+1][1])/2];g.quadraticCurveTo(P[k][0],P[k][1],m[0],m[1])}g.lineTo(...P[P.length-1]);g.stroke()})}
@@ -937,13 +941,15 @@ const NFIN=[['gloss','Simple'],['chrome','Chrome'],['cateye','Cat eye']];
 /* 7 déc.: every option below comes from the salon's own photos (Drive « nails », sources-nails-options/) */
 const NPAL={gloss:[FRENCH_BASE,'#b9958e','#c8121c','#9b0f1f','#c43a34','#5e0c17','#3b0c14','#3d1630','#20101c','#5c030e'],
   chrome:['#e6d6cc','#c08f9c','#7a63c9','#c3a052','#e6cdc6'],
-  cateye:['#15161a','#8a6a5a','#2a1510','#6a7078','#6a0a0e','#b03a50','#d9dde2','#e6c4b4','#7a5048']};
+  cateye:['#15161a','#8a6a5a','#2a1510','#6a7078','#6a0a0e','#6a0a0f','#b03a50','#d9dde2','#e6c4b4','#7a5048','#9a6a72']};
+/* 9 déc. (user: the photos are the authority): cat eye looks that come with a decor on the photo. 07 nude doré + white French, 08 rose pailleté + white French, 06 rubis + white bow */
+const CEDEC={'#e6c4b4':{tip:'blanc'},'#9a6a72':{tip:'blanc',spark:1},'#6a0a0f':{motif:'noeudblanc'}};
 const AURORA=new Set(['#e6cdc6']);   /* 9 déc. (user photo, validated): natural multicolour chrome, sheer milky nude, colours with the angle */
 const SPARK=new Set(['#c43a34','#3d1630']);   /* the two shimmer lacquers of the Simple tips */
 const HEXG=new Set(['#5c030e']);   /* 9 déc. (user photo): blood-red jelly full of chunky red hexagon glitter, a few dark flakes */
 /* cat eye: [base, light band] measured on the photos (black with a silver band, red with a bright red band…) */
 const CATE={'#15161a':['#15161a','#dfe4ec'],'#8a6a5a':['#7a5a4c','#f0c8a8'],'#2a1510':['#24120d','#c08458'],'#6a7078':['#5c626b','#e4ecf6'],
-  '#6a0a0e':['#4e0507','#ff3a34'],'#b03a50':['#902a3e','#ffa4b4'],'#d9dde2':['#c9ced6','#ffffff'],'#e6c4b4':['#d9b2a2','#fff1e0'],'#7a5048':['#5e3e38','#f0bfa6']};
+  '#6a0a0e':['#4e0507','#ff3a34'],'#6a0a0f':['#4e0507','#ff3a34'],'#9a6a72':['#8a5862','#ffd8c4'],'#b03a50':['#902a3e','#ffa4b4'],'#d9dde2':['#c9ced6','#ffffff'],'#e6c4b4':['#d9b2a2','#fff1e0'],'#7a5048':['#5e3e38','#f0bfa6']};
 const NDEC=[['','Aucun'],['french','French'],['strass','Strass'],['paillettes','Paillettes'],['pois','Pois'],['noeud','Nœud bijou'],['ruban','Ruban cadeau'],['volutes','Volutes'],['ecaille','Écaille'],['fleur','Fleur blanche'],['contour','Contour or']];
 const ATDEC=[['','Sans'],['french','Avec']];   /* 9 déc. (user): in the Atelier, no motifs (the real nail arts are whole Blender models): Aucun or French only */
 const NTIP=[['blanc','Blanc'],['argent','Paillettes argent'],['orpail','Paillettes or'],['pois','Rouge à pois'],['liseret','Liseré rouge'],['ecaille','Écaille'],['or','Or métallisé'],['cuivre','Paillettes cuivre rosé']];
@@ -957,12 +963,12 @@ const NSTART={simple:['gloss',2,''],chrome:['chrome',0,''],cateye:['cateye',0,''
 function nailInit(w){const st=NSTART[w.f];w.fin=st[0];w.ci=st[1];w.dec=st[2];w.ti=0;w.c=NPAL[w.fin];w.sel=w.ci}
 function poseRecipe(w,i){if(i!=null&&i>=0){w.ci=i;w.sel=i}const col=NPAL[w.fin][w.ci],d=w.dec;
   const sp=w.fin==='gloss'&&SPARK.has(col),hx=w.fin==='gloss'&&HEXG.has(col);
-  return{fx:w.fin==='gloss'?(hx&&!d?'jelly':d||sp||hx?'gloss':'simple'):w.fin==='chrome'&&AURORA.has(col)?'aurora':w.fin,col,...(sp?{spark:1}:{}),...(hx?{hex:1}:{}),...(d==='french'?(w.atelier?{}:{tip:NTIP[w.ti||0][0]}):d?{motif:d}:{})}}
+  return{fx:w.fin==='gloss'?(hx&&!d?'jelly':d||sp||hx?'gloss':'simple'):w.fin==='chrome'&&AURORA.has(col)?'aurora':w.fin,col,...(sp?{spark:1}:{}),...(hx?{hex:1}:{}),...(d==='french'?(w.atelier?{}:{tip:NTIP[w.ti||0][0]}):d?{motif:d}:{}),...(w.fin==='cateye'&&!d&&CEDEC[col]?CEDEC[col]:{})}}
 function setTip(w,i){if(w.ti===i)return;w.ti=i;nailLook(w,w.ci,false)}
 function setFin(w,f){if(w.fin===f)return;w.fin=f;w.c=NPAL[f];w.ci=0;w.sel=0;nailLook(w,w.ci,false)}
 function setDec(w,d){if(w.dec===d)return;w.dec=d;nailLook(w,w.ci,false)}
 const nailDesc=w=>w.atelier?NFIN.find(x=>x[0]===w.fin)[1]+(w.dec==='french'?' · French '+NFIN.find(x=>x[0]===(w.tfin||'gloss'))[1].toLowerCase():''):NFIN.find(x=>x[0]===w.fin)[1]+(w.dec?' · '+NDEC.find(x=>x[0]===w.dec)[1]+(w.dec==='french'&&w.ti?' '+NTIP[w.ti][1].toLowerCase():''):'');
-const swCss=(fin,col)=>fin==='chrome'&&AURORA.has(col)?`linear-gradient(135deg,#f3dcd6 10%,#e9b7d0 30%,#b9b4f2 45%,#f4e2b8 62%,#e6cdc6 80%)`:fin==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:fin==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:HEXG.has(col)?`radial-gradient(circle at 30% 32%,#ff1a12 0 13%,transparent 15%),radial-gradient(circle at 68% 60%,#ff2a1c 0 10%,transparent 12%),radial-gradient(circle at 40% 76%,#e8141a 0 7%,transparent 9%),${col}`:col;
+const swCss=(fin,col,raw)=>fin==='cateye'&&!raw&&CEDEC[col]?(CEDEC[col].tip?'linear-gradient(to bottom,#fbf8f4 0 24%,transparent 26%),':'radial-gradient(circle at 50% 50%,#fbf8f4 0 14%,transparent 16%),')+swCss(fin,col,1):fin==='chrome'&&AURORA.has(col)?`linear-gradient(135deg,#f3dcd6 10%,#e9b7d0 30%,#b9b4f2 45%,#f4e2b8 62%,#e6cdc6 80%)`:fin==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:fin==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:HEXG.has(col)?`radial-gradient(circle at 30% 32%,#ff1a12 0 13%,transparent 15%),radial-gradient(circle at 68% 60%,#ff2a1c 0 10%,transparent 12%),radial-gradient(circle at 40% 76%,#e8141a 0 7%,transparent 9%),${col}`:col;
 function nailLook(w,i,now){applyRecipe(w,poseRecipe(w,i),now)}
 /* a single 3D nail (no plinth), e.g. for a shop window: makeNail('cateye','#8e0f1f') returns a Mesh, about 23 cm tall once scaled 1.35 */
 function makeNail(f,col){const w={f,c:[col]};const n=nailRig(w);applyRecipe(w,f==='art'?{fx:'gloss',col,motif:'noeud'}:f==='french'?{fx:'gloss',col:FRENCH_BASE,tip:col}:{fx:f,col},true);return n}
