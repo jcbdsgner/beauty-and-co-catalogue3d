@@ -363,11 +363,12 @@ const lightP=(c,i,d,x,y,z)=>{const l=new T.PointLight(c,i*KP,d,1.7);l.position.s
 /* nail art: ready-made designs, chosen in the swatch row like the colours of the other poses */
 const ART=[{n:'Rouge, points dorés',fx:'gloss',col:'#a3122a',motif:'points'},{n:'Fleurs sur nude',fx:'gloss',col:'#e2aea6',motif:'fleurs'},{n:'Marbre blanc',fx:'gloss',col:'#efe3da',motif:'marbre'},
   {n:'Cœurs sur rose',fx:'gloss',col:'#e9b8c0',motif:'coeurs'},{n:'Feuille d’or sur noir',fx:'gloss',col:'#171313',motif:'or'},{n:'Lignes dorées sur bordeaux',fx:'gloss',col:'#5a1323',motif:'lignes'}];
+/* 9 déc. (user): Atelier removed, the five plinths evenly staggered (2.75 m) */
 const NAILS=[
   {name:'Simple',f:'simple',side:1,z:-3.6,c:['#c99a86','#a3122a','#171313','#efe3da','#5a1323']},
-  {name:'Chrome',f:'chrome',side:-1,z:-7.1,c:['#e9c6cf','#b9c8e6','#d9b26a','#c9c9cf']},
-  {name:'Cat eye',f:'cateye',side:1,z:-10.6,c:['#8e0f1f','#4b0f2a','#5a3a8a','#0f4a3a']},
-  {name:'French',f:'french',side:-1,z:-13.6,c:['#ffffff','#a3122a','#171313','#d9b46a']},
+  {name:'Chrome',f:'chrome',side:-1,z:-6.35,c:['#e9c6cf','#b9c8e6','#d9b26a','#c9c9cf']},
+  {name:'Cat eye',f:'cateye',side:1,z:-9.1,c:['#8e0f1f','#4b0f2a','#5a3a8a','#0f4a3a']},
+  {name:'French',f:'french',side:-1,z:-11.85,c:['#ffffff','#a3122a','#171313','#d9b46a']},
   {name:'Nail art',f:'art',side:1,z:-14.6,c:ART.map(a=>a.col)}];
 /* 7 déc. (user): the Nail art plinth shows the salon's 10 real nail arts, modelled in Blender from the Drive photos
    (nail-art-3d/build_nail.py → nails-art/nail-art-NN.glb); one thumbnail per design in the swatch row, no shape or length */
@@ -561,7 +562,8 @@ function build(){
     [nail,base].forEach(o=>{o.userData={type:'work',w};targets.push(o)});
     const an=new T.Group();an.position.set(.02,0,.42);g.add(an);
     g.updateMatrixWorld(true);w.g=g;w.center=g.localToWorld(V(.02,.98,.42));w.fx=fixture(g,.02,.98,.9);w.sweep=false;
-    w.frame=()=>frameFocus(an,0,.96,.34,.46)}
+    w.frame=()=>frameFocus(an,0,.96,.34,.46);
+    S.remove(g);[nail,base].forEach(o=>{const k=targets.indexOf(o);if(k>=0)targets.splice(k,1)})}   /* 9 déc. (user): no more Atelier; its object stays for the code, out of the scene */
 
   /* extensions wing: a 2.6 m gallery with one alcove per range on the right */
   wall(EX.l,0,EX.l,EX.end,3,M.beige);wall(EX.l,EX.end,EX.r,EX.end,3,M.beige);ceiling(2.6,-EX.end,EX.c,EX.end/2,3,true);
@@ -1355,7 +1357,7 @@ function buildDecor(){
   /* swags of fir over the two wing doors */
   S.add(garland(swag(NX.l+.05,NX.r-.05,3.12,.3,.1)),garland(swag(EX.l+.05,EX.r-.05,3.12,.3,.1)));
   /* --- 7 déc.: the Atelier's table, kept simple (the user): white bean-shaped top on a drawer unit and one chrome leg, an armrest cushion --- */
-  {const g=new T.Group();g.position.set(NX.l,0,ATZ);g.rotation.y=Math.PI/2;S.add(g);
+  {const g=new T.Group();g.position.set(NX.l,0,ATZ);g.rotation.y=Math.PI/2;/* 9 déc.: the manicure table is gone with the Atelier */
     const white=new T.MeshPhysicalMaterial({color:0xf3f0eb,roughness:.3,clearcoat:.6,clearcoatRoughness:.15,envMapIntensity:.6});
     const chrome=new T.MeshStandardMaterial({color:0xe8e8ea,metalness:1,roughness:.12,envMapIntensity:1});
     const camel=new T.MeshPhysicalMaterial({color:new T.Color('#b07a45').convertSRGBToLinear(),roughness:.8,sheen:1,sheenRoughness:.45,sheenColor:new T.Color('#e8b57a'),side:T.DoubleSide});
@@ -1370,7 +1372,7 @@ function buildDecor(){
     box(.39,.15,.012,dark,.42,.64,.561,g);
     rod(V(-.5,0,.42),V(-.5,.75,.42),.022,chrome);
     const cu=new T.Mesh(new T.CapsuleGeometry(.045,.2,6,16).rotateZ(Math.PI/2),beige);cu.scale.set(1,.85,1.35);cu.position.set(-.3,.83,.36);g.add(cu);
-    BLOCK.push([NX.l,NX.l+.8,ATZ-.75,ATZ+.75])}
+    }
   /* --- extensions wing: styling station with a bulb mirror, and a console further down --- */
   /* 7 déc. (user): the same station twice: « Coiffure » at z -7.6, « Perruques » at z -13.1 (in place of the console; its videos will come later) */
   [-7.6,-13.1].forEach((SZ2,si)=>{const g=new T.Group();g.position.set(EX.l,0,SZ2);g.rotation.y=Math.PI/2;S.add(g);if(si===0)STATION=g;else PERRST=g;
@@ -1478,7 +1480,7 @@ function stops(){
   WOV.nails={name:'Nails',wing:'nails',overview:true,center:V(NX.c,1.5,-.6),frame:()=>({pos:P(NX.c,-.4),look:V(NX.c,1.45,-9)})};
   WOV.ext={name:'Hair',wing:'ext',overview:true,center:V(EX.c,1.5,-.6),frame:()=>({pos:P(EX.c,-.4),look:V(EX.c+.7,1.45,-9)})};
   WOV.spa={name:'Spa',wing:'spa',overview:true,center:V(SPXM,1.5,SPD),frame:()=>({pos:P(NX.l-.15,SPD),look:V(SPX0,1.45,SPD)})};   /* 7 déc.: you arrive in the massage room, the hammam screen straight ahead through the arch */
-  SEQ.nails=[WOV.nails,...NAILS,ATW];SEQ.ext=[WOV.ext,...ALC];SEQ.spa=[WOV.spa,...SPAW];
+  SEQ.nails=[WOV.nails,...NAILS];SEQ.ext=[WOV.ext,...ALC];SEQ.spa=[WOV.spa,...SPAW];
   GAMMES.forEach((gm,i)=>PROD.set(gm,EXTW.filter(w=>w.gm===gm).sort((p,q)=>ang(p,ALC[i])-ang(q,ALC[i]))))}
 const isProduct=w=>!!w.gm&&!w.alcove;
 const isHall=()=>state==='free'&&!wing,inWing=()=>state==='focus'||(state==='free'&&!!wing);
@@ -1857,7 +1859,7 @@ function tags(){const box=$('tags');
     box.appendChild(el);MKS.push({el,w,at:w.g.localToWorld(V(lx,ly,lz)),n:V(0,0,1).transformDirection(w.g.matrixWorld),vis:false})};
   const goMk=left=>{const k=MKS[MKS.length-1],b=k.el.querySelector('button'),t=b.querySelector('span').textContent;k.el.classList.add('go');k.go=true;if(left)k.el.classList.add('l');b.innerHTML=left?ARL+'<span></span>':'<span></span>'+ARW;b.querySelector('span').textContent=t};   /* left: « ← Spa », the arrow first, pointing the way */
   NAILS.forEach(w=>add(w,0,1.86,.36,w.name));
-  add(ATW,.02,1.38,.42,'Atelier');   /* 8 déc. (user): a « + » marker like the nail finishes, no longer a pink sign */
+   /* 8 déc. (user): a « + » marker like the nail finishes, no longer a pink sign */
   SPAW.forEach(w=>{if(w!==SPAV.w)add(w,0,w.top,.03,w.name)});
 
   /* B19: « Bar Beauty » marker; touching it walks you to the little table and looks at the cocktail */
