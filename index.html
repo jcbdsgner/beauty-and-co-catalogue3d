@@ -429,7 +429,7 @@ const COIFF=[['Chignon 1','salon/chignon-1.mp4','contain'],['Chignon 2','salon/c
   ['Ponytail · Salma Straight','salon/ponytail-salma.mp4','contain'],['Ponytail · Beccy Wave 1','salon/ponytail-beccy-1.mp4','contain'],['Ponytail · Beccy Wave 2','salon/ponytail-beccy-2.mp4','contain'],
   ['U part wig','salon/upart.mp4','cover'],['Hybrid extensions','salon/hybrid.mp4','contain'],['Extensions anneaux','salon/anneaux.mp4','contain'],['Tissage ouvert · Beach waves','salon/tissage-ouvert-beach-waves.mp4','contain']];   /* 7 déc.: the salon's own videos (Drive « JCB catalogue »), whole length, muted; same names with sound in videos/salon/son/; Ponytail - Beccy Wave.MOV (same shoot as Beccy Wave 2) left out;
    3rd field = fit in the mirror (.76 × .86): 'cover' fills it (cuts ~18 % top and bottom of a 9:16 video), 'contain' shows the whole video over a blurred, darkened copy of itself, only where cover would cut hair */
-const HAIR=[['Jet Black','#0b0a0b'],['Dark Chocolate','#3b2520'],['Honey Brown','#a0704c','#0e0a09'],['Ice Latte Brown','#8e7764'],['Deep Burgundy','#5c1623']];   /* 9 déc. (user): Honey Blonde removed from every extension; Honey Brown = almost black with caramel ribbons (balayage), the 3rd value is the dark base */
+const HAIR=[['Jet Black','#0b0a0b'],['Dark Chocolate','#3b2520'],['Honey Brown','#b07f5e','#0a0707'],['Ice Latte Brown','#8e7764'],['Deep Burgundy','#5c1623']];   /* 9 déc. (user): Honey Blonde removed from every extension; Honey Brown = almost black with caramel ribbons (balayage), the 3rd value is the dark base */
 const NX={l:-4.2,r:-1,c:-2.6,end:-17.5},EX={l:1,r:3.6,c:2.3,end:-20,back:5.9};
 const alcZ=i=>-2.6-i*3.8;
 
@@ -779,7 +779,7 @@ function mkNailGeo(shape,L){const NU=32,NV=112,W=.086,A=.0115,TH=.0032,pos=[],uv
   const edge=[];for(let j=NV;j>=0;j--)edge.push([-1,j/NV]);for(let i=1;i<NU;i++)edge.push([i/NU*2-1,0]);for(let j=0;j<=NV;j++)edge.push([1,j/NV]);for(let i=NU-1;i>=0;i--)edge.push([i/NU*2-1,1]);rim(edge);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.translate(0,-.17*.45,0);g.computeVertexNormals();return g}
 const NAILGEO=nailGeo();
-function nailShape(w){const g=nailGeo(w.shape,w.len);w.nail.geometry=g;w.deco.geometry=g}
+function nailShape(w){const g=nailGeo(w.shape,w.len);w.nail.geometry=g;w.deco.geometry=g;if(w.tipMesh)w.tipMesh.geometry=g}
 const lin=h=>new T.Color(h).convertSRGBToLinear();
 /* ---------- finishes: see catalogue-immersif/FINITIONS-NAILS.md ----------
    a nail = one base mesh (the effect) + one decoration layer on top (motif and French tip, drawn on a canvas)
@@ -911,7 +911,23 @@ function applyRecipe(w,r,now){w.r={...r};const m=effMat(w,r.fx);if(w.nail.materi
   if(r.fx==='cateye'){const ce=CATE[r.col];if(ce){w.colT.copy(lin(ce[0]));w.bandT.copy(lin(ce[1])).multiplyScalar(1.3)}else{w.colT.copy(lin(mixc(r.col,'#000000',.35)));w.bandT.copy(lin(mixc(r.col,'#ffc9b8',.55))).multiplyScalar(1.3)}}else w.colT.copy(lin(r.fx==='jelly'?'#7c0314':r.col));   /* jelly: lit blood red at the centre, the shader darkens the edges */
   const d=(r.motif&&r.motif!=='aucun')||r.tip||r.spark||r.hex;w.deco.visible=!!d;if(d){const dm=w.deco.material;dm.map=decoTex(r);dm.emissiveMap=GLINT[[r.motif,r.tip,r.col,r.spark,r.hex].join('|')]||null;dm.emissive.setRGB(...(dm.emissiveMap?[1,.97,.9]:[0,0,0]));dm.userData.gm.value=r.hex?1:0;   /* 9 déc.: the glint glow only where there is a glint map; without it the whole decor layer turned white */
     {const mt=r.tip==='or'&&!r.motif;dm.metalness=mt?1:0;dm.roughness=mt?.14:.32;dm.envMapIntensity=mt?1.5:r.hex?.12:.6;dm.clearcoat=r.hex?0:.5}   /* hex: no pink room haze on the red flakes (the jelly's top coat already shines) */dm.needsUpdate=true}
-  if(now){w.nm.color.copy(w.colT);w.band.copy(w.bandT)}}
+  if(now){w.nm.color.copy(w.colT);w.band.copy(w.bandT)}
+  if(w.atelier)applyTip(w)}
+/* 9 déc. (user): Atelier = base (finish + colour) and, with French, a tip that has its own finish and colour from the same palettes; size. Nothing else.
+   The tip is a second copy of the nail, cut to the French smile by an alpha map, with its own effect material */
+let TIPMASK=null;
+function tipMask(){if(TIPMASK)return TIPMASK;const[c,g]=cnv(256,512);g.fillStyle='#000';g.fillRect(0,0,256,512);g.fillStyle='#fff';g.beginPath();g.moveTo(0,0);g.lineTo(256,0);
+  for(let x=256;x>=0;x-=4){const u=x/128-1,v=.8-.12*u*u;g.lineTo(x,(1-v)*512)}g.closePath();g.fill();TIPMASK=new T.CanvasTexture(c);return TIPMASK}
+const TIPPAL=f=>f==='gloss'?['#f7f4f0'].concat(NPAL.gloss.filter(c=>!SPARK.has(c)&&!HEXG.has(c))):NPAL[f];   /* white first: the classic French */
+function applyTip(w){const on=w.dec==='french';
+  if(!w.tw){w.tw={mats:{},band:new T.Color()};w.tfin=w.tfin||'gloss';w.tci=w.tci||0;w.tipMesh=new T.Mesh(w.nail.geometry,effMat(w.tw,'simple'));w.tipMesh.renderOrder=1;w.nail.add(w.tipMesh)}
+  w.tipMesh.visible=on;if(!on)return;w.tipMesh.geometry=w.nail.geometry;
+  const col=TIPPAL(w.tfin)[w.tci]||TIPPAL(w.tfin)[0],fx=w.tfin==='gloss'?'simple':w.tfin==='chrome'&&AURORA.has(col)?'aurora':w.tfin,m=effMat(w.tw,fx);
+  if(!m.userData.tip){m.userData.tip=1;m.alphaMap=tipMask();m.alphaTest=.5;m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-1;m.needsUpdate=true}
+  w.tipMesh.material=m;
+  if(fx==='cateye'){const ce=CATE[col];m.color.copy(lin(ce?ce[0]:mixc(col,'#000000',.35)));w.tw.band.copy(lin(ce?ce[1]:mixc(col,'#ffc9b8',.55))).multiplyScalar(1.3)}else m.color.copy(lin(col))}
+function setTipFin(w,f){if(w.tfin===f)return;w.tfin=f;w.tci=0;applyTip(w)}
+function setTipCol(w,i){w.tci=i;applyTip(w)}
 /* B10: on the French, an extra finish goes over the nude-rosé part only; the tip stays as it is */
 const FRENCH_OVER={chrome:{fx:'chrome',col:'#e9c6cf'},cateye:{fx:'cateye',col:'#e2aea6'},art:{fx:'gloss',col:FRENCH_BASE,motif:'fleurs'}};
 /* v36: every nail combines a finish, a colour and a decor (French tip or one of the motifs); the five plinths are only starting looks */
@@ -927,6 +943,7 @@ const HEXG=new Set(['#5c030e']);   /* 9 déc. (user photo): blood-red jelly full
 const CATE={'#15161a':['#15161a','#dfe4ec'],'#8a6a5a':['#7a5a4c','#f0c8a8'],'#2a1510':['#24120d','#c08458'],'#6a7078':['#5c626b','#e4ecf6'],
   '#6a0a0e':['#4e0507','#ff3a34'],'#b03a50':['#902a3e','#ffa4b4'],'#d9dde2':['#c9ced6','#ffffff'],'#e6c4b4':['#d9b2a2','#fff1e0'],'#7a5048':['#5e3e38','#f0bfa6']};
 const NDEC=[['','Aucun'],['french','French'],['strass','Strass'],['paillettes','Paillettes'],['pois','Pois'],['noeud','Nœud bijou'],['ruban','Ruban cadeau'],['volutes','Volutes'],['ecaille','Écaille'],['fleur','Fleur blanche'],['contour','Contour or']];
+const ATDEC=[['','Sans'],['french','Avec']];   /* 9 déc. (user): in the Atelier, no motifs (the real nail arts are whole Blender models): Aucun or French only */
 const NTIP=[['blanc','Blanc'],['argent','Paillettes argent'],['orpail','Paillettes or'],['pois','Rouge à pois'],['liseret','Liseré rouge'],['ecaille','Écaille'],['or','Or métallisé'],['cuivre','Paillettes cuivre rosé']];
 const TIPCSS={blanc:'#ffffff',argent:'radial-gradient(circle at 30% 30%,#fff 0 8%,transparent 9%),radial-gradient(circle at 70% 60%,#fff 0 6%,transparent 7%),#c9cbd2',
   orpail:'radial-gradient(circle at 30% 32%,#fff 0 7%,transparent 8%),radial-gradient(circle at 68% 58%,#fffaf0 0 5%,transparent 6%),radial-gradient(circle at 45% 75%,#f6efe0 0 4%,transparent 5%),linear-gradient(135deg,#bcae94,#e9dfcb 50%,#a39680)',
@@ -938,11 +955,11 @@ const NSTART={simple:['gloss',2,''],chrome:['chrome',0,''],cateye:['cateye',0,''
 function nailInit(w){const st=NSTART[w.f];w.fin=st[0];w.ci=st[1];w.dec=st[2];w.ti=0;w.c=NPAL[w.fin];w.sel=w.ci}
 function poseRecipe(w,i){if(i!=null&&i>=0){w.ci=i;w.sel=i}const col=NPAL[w.fin][w.ci],d=w.dec;
   const sp=w.fin==='gloss'&&SPARK.has(col),hx=w.fin==='gloss'&&HEXG.has(col);
-  return{fx:w.fin==='gloss'?(hx&&!d?'jelly':d||sp||hx?'gloss':'simple'):w.fin==='chrome'&&AURORA.has(col)?'aurora':w.fin,col,...(sp?{spark:1}:{}),...(hx?{hex:1}:{}),...(d==='french'?{tip:NTIP[w.ti||0][0]}:d?{motif:d}:{})}}
+  return{fx:w.fin==='gloss'?(hx&&!d?'jelly':d||sp||hx?'gloss':'simple'):w.fin==='chrome'&&AURORA.has(col)?'aurora':w.fin,col,...(sp?{spark:1}:{}),...(hx?{hex:1}:{}),...(d==='french'?(w.atelier?{}:{tip:NTIP[w.ti||0][0]}):d?{motif:d}:{})}}
 function setTip(w,i){if(w.ti===i)return;w.ti=i;nailLook(w,w.ci,false)}
 function setFin(w,f){if(w.fin===f)return;w.fin=f;w.c=NPAL[f];w.ci=0;w.sel=0;nailLook(w,w.ci,false)}
 function setDec(w,d){if(w.dec===d)return;w.dec=d;nailLook(w,w.ci,false)}
-const nailDesc=w=>NFIN.find(x=>x[0]===w.fin)[1]+(w.dec?' · '+NDEC.find(x=>x[0]===w.dec)[1]+(w.dec==='french'&&w.ti?' '+NTIP[w.ti][1].toLowerCase():''):'');
+const nailDesc=w=>w.atelier?NFIN.find(x=>x[0]===w.fin)[1]+(w.dec==='french'?' · French '+NFIN.find(x=>x[0]===(w.tfin||'gloss'))[1].toLowerCase():''):NFIN.find(x=>x[0]===w.fin)[1]+(w.dec?' · '+NDEC.find(x=>x[0]===w.dec)[1]+(w.dec==='french'&&w.ti?' '+NTIP[w.ti][1].toLowerCase():''):'');
 const swCss=(fin,col)=>fin==='chrome'&&AURORA.has(col)?`linear-gradient(135deg,#f3dcd6 10%,#e9b7d0 30%,#b9b4f2 45%,#f4e2b8 62%,#e6cdc6 80%)`:fin==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:fin==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:HEXG.has(col)?`radial-gradient(circle at 30% 32%,#ff1a12 0 13%,transparent 15%),radial-gradient(circle at 68% 60%,#ff2a1c 0 10%,transparent 12%),radial-gradient(circle at 40% 76%,#e8141a 0 7%,transparent 9%),${col}`:col;
 function nailLook(w,i,now){applyRecipe(w,poseRecipe(w,i),now)}
 /* a single 3D nail (no plinth), e.g. for a shop window: makeNail('cateye','#8e0f1f') returns a Mesh, about 23 cm tall once scaled 1.35 */
@@ -1069,7 +1086,7 @@ function loadWig(k,g,hm){return getWig(k,'wigs/'+WIGS[k][0]+'.js').then(buf=>{
         if(i<PPC-1&&!(PPC>40&&C.y>.36)){li[q++]=l*PPC+i;li[q++]=l*PPC+i+1}}}/* curly ranges: no single hairs over the crown */
     const lg=new T.BufferGeometry();lg.setAttribute('position',new T.BufferAttribute(lp,3));lg.setIndex(new T.BufferAttribute(li.subarray(0,q),1));
     const lm=new T.LineBasicMaterial({transparent:true,opacity:.5,depthWrite:false}),lines=new T.LineSegments(lg,lm);
-    lines.onBeforeRender=()=>{lm.color.copy(hm.color).lerp(hm.userData.dark.value,hm.userData.bal.value*.75).multiplyScalar(.8)};g.add(lines)}}).catch(e=>console.warn('wig',k,e))}
+    lines.onBeforeRender=()=>{lm.color.copy(hm.color).lerp(hm.userData.dark.value,hm.userData.bal.value).multiplyScalar(.8)};g.add(lines)}}).catch(e=>console.warn('wig',k,e))}
 /* porcelain mannequin bust with sculpted hair for each texture */
 const MPORC=()=>M.porc||(M.porc=new T.MeshStandardMaterial({color:new T.Color(0xe9ddd0).convertSRGBToLinear(),roughness:.42,envMapIntensity:.5}));
 function bust(k){const g=new T.Group();
@@ -1092,7 +1109,7 @@ function bust(k){const g=new T.Group();
     hm.onBeforeCompile=sh=>{sh.uniforms.uBal=hm.userData.bal;sh.uniforms.uDark=hm.userData.dark;
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aStreak;varying float vStr;varying float vLen;').replace('#include <begin_vertex>','#include <begin_vertex>\nvStr=aStreak;vLen=uv.y;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uBal;uniform vec3 uDark;varying float vStr;varying float vLen;').replace('vec4 diffuseColor = vec4( diffuse, opacity );',
-        'vec4 diffuseColor = vec4( diffuse, opacity );\n{float h=fract(sin(vStr*91.7)*4373.1),sel=smoothstep(.5,.68,vStr),len=1.-smoothstep(.3,.78,vLen);float m=sel*(.18+.82*len)*(.45+.55*h);diffuseColor.rgb=mix(diffuse,mix(uDark,diffuse,clamp(m,0.,1.)),uBal);}')};
+        'vec4 diffuseColor = vec4( diffuse, opacity );\nfloat mB=0.;{float h=fract(sin(vStr*91.7)*4373.1),sel=smoothstep(.42,.58,vStr),len=1.-smoothstep(.22,.62,vLen);mB=clamp(sel*len*(.55+.45*h),0.,1.);diffuseColor.rgb=mix(diffuse,mix(uDark,diffuse*.55,mB*.3),uBal);}').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n{float k=uBal*mB;vec3 cara=diffuse;material.specularColor=mix(material.specularColor,cara*.32,k);material.specularColorBlended=mix(material.specularColorBlended,cara*.32,k);material.specularF90=mix(material.specularF90,1.,k);\n#ifdef USE_SHEEN\nmaterial.sheenColor=mix(material.sheenColor*(1.-.8*uBal),cara*.9,k);\n#endif\n}')};   /* 9 déc. (user, 2nd pass): the base is black; the brown is a REFLECTION on some strands toward the ends: their specular and sheen turn caramel, their colour stays dark */
     WIGQ.push(()=>loadWig(k,g,hm));g.userData.hm=hm;return g}
   const front=.62;
   if(k==='curly'){const geo=new T.SphereGeometry(.205,120,80,Math.PI/2+front,Math.PI*2-2*front);geo.scale(1.08,1.05,.95);geo.translate(0,.37,-.035);g.add(new T.Mesh(disp(geo,0,0,-.035,(th,y)=>fx(th,y)),hm));
@@ -1523,7 +1540,7 @@ function ui(){setPanel(PMQ.matches&&state==='focus'&&wantsPanel(focus.w),true);c
   crumbs();$('t2').textContent=t2;$('t3').textContent=t3;$('tip').hidden=true;
   const w=state==='focus'&&(focus.w.hair||(focus.w.f&&!focus.w.atelier))?focus.w:null,row=$('sw').firstElementChild;$('sw').hidden=!w;
   if(w&&swFor!==w){swFor=w;row.innerHTML='';(w.hair?HAIR.map(h=>h[1]):w.c).forEach((col,i)=>{const hb=w.hair&&HAIR[i][2];const b=document.createElement('button'),dot=document.createElement('i');b.className='chip';b.type='button';
-      dot.style.background=w.f==='art'?`center/cover no-repeat url(${col})`:w.f?swCss(w.fin,col):w.f==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:w.f==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:hb?`linear-gradient(105deg,${hb} 0 22%,${col} 30%,${hb} 40% 55%,${col} 64%,${hb} 74%)`:col;
+      dot.style.background=w.f==='art'?`center/cover no-repeat url(${col})`:w.f?swCss(w.fin,col):w.f==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:w.f==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:hb?`linear-gradient(to bottom,${hb} 30%,transparent 72%),repeating-linear-gradient(100deg,${hb} 0 1.5px,${col} 2.5px 3.5px,${hb} 4.5px 6px,${col} 7px 7.5px,${hb} 8.5px 10px),${hb}`:col;   /* 9 déc.: black, caramel reflections toward the ends */
       b.setAttribute('aria-label',w.hair?HAIR[i][0]:w.f==='art'?NART[i].n:'Couleur '+(i+1));b.appendChild(dot);b.onclick=()=>{lastInput=time;pickColor(w,i);w.picked=1;ui()};row.appendChild(b)})}
   if(w)[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===w.sel));
   document.documentElement.style.setProperty('--swH',w?'60px':'0px');opts();
@@ -1550,12 +1567,14 @@ const SHAPES=[['amande','Amande'],['carre','Carré'],['arrondi','Arrondi']],   /
   SHLEN={amande:['mi','long']},lensOf=sh=>NLEN.filter(x=>!SHLEN[sh]||SHLEN[sh].includes(x[0])),
   fixLen=w=>{const ok=lensOf(w.shape);if(!ok.some(x=>x[0]===w.len))w.len=ok[ok.length>1&&w.len==='court'?0:ok.length-1][0]},OVER=[['','Aucune'],['chrome','Chrome'],['cateye','Cat eye'],['art','Nail art']];
 let optKey='';
-let optTab='fin';
+let optTab='base';
 function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
   if(w&&w.f){
     const R={fin:['Finition',NFIN.map(x=>x[1]),NFIN.findIndex(x=>x[0]===w.fin),i=>setFin(w,NFIN[i][0])],
       col:['Couleur',w.c.map((c,i)=>({sw:swCss(w.fin,c),lab:'Couleur '+(i+1)})),w.ci,i=>setColor(w,i)],
-      dec:['Décor',NDEC.map(x=>x[1]),NDEC.findIndex(x=>x[0]===w.dec),i=>setDec(w,NDEC[i][0])],
+      dec:['French',ATDEC.map(x=>x[1]),ATDEC.findIndex(x=>x[0]===w.dec),i=>setDec(w,ATDEC[i][0])],
+      tfin:['Finition pointe',NFIN.map(x=>x[1]),NFIN.findIndex(x=>x[0]===(w.tfin||'gloss')),i=>setTipFin(w,NFIN[i][0])],
+      tcol:['Couleur pointe',TIPPAL(w.tfin||'gloss').map((c,i)=>({sw:swCss(w.tfin||'gloss',c),lab:'Couleur pointe '+(i+1)})),w.tci||0,i=>setTipCol(w,i)],
       tip:['Pointe',NTIP.map(([c,n])=>({sw:TIPCSS[c],lab:'Pointe '+n.toLowerCase()})),w.ti||0,i=>setTip(w,i)],
       shape:['Forme',SHAPES.map(x=>x[1]),SHAPES.findIndex(x=>x[0]===w.shape),i=>{w.shape=SHAPES[i][0];fixLen(w);nailShape(w)}],
       artShape:['Forme',ARTSH.map(x=>x[1]),ARTSH.findIndex(x=>x[0]===(w.artShape||'amande')),i=>{w.artShape=ARTSH[i][0];artShow(w,w.sel)}],
@@ -1563,11 +1582,11 @@ function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
     /* computer: every row in the left panel; phone: tabs, one row at a time, so the nail stays in view */
     const fr=w.dec==='french';
     if(!w.atelier)rows=w.f==='art'?[R.artShape]:w.f==='french'?[R.tip,R.shape,R.len]:[R.shape,R.len];   /* 8 déc.: the French plinth shows its tips (salon photos) */   /* the real nail arts have their own shape */   /* 7 déc.: a plinth nail: colour (swatch row) and size only */
-    else if(PANEL)rows=[R.fin,R.col,R.dec].concat(fr?[R.tip]:[],[R.shape,R.len]);
-    else{const TB=[['fin','Finition'],['col','Couleur'],['dec','Décor'],['forme','Forme']];
-      rows=(optTab==='forme'?[R.shape,R.len]:optTab==='dec'&&fr?[R.dec,R.tip]:[R[optTab]]).concat([['',TB.map(t=>t[1]),TB.findIndex(t=>t[0]===optTab),i=>{optTab=TB[i][0]},'tabs']])}}
+    else if(PANEL)rows=[R.fin,R.col,R.dec].concat(fr?[R.tfin,R.tcol]:[],[R.shape,R.len]);
+    else{const TB=[['base','Base'],['french','French'],['forme','Taille']];if(!TB.some(t=>t[0]===optTab))optTab='base';
+      rows=(optTab==='forme'?[R.shape,R.len]:optTab==='french'?[R.dec].concat(fr?[R.tfin,R.tcol]:[]):[R.fin,R.col]).concat([['',TB.map(t=>t[1]),TB.findIndex(t=>t[0]===optTab),i=>{optTab=TB[i][0]},'tabs']])}}
   
-  el.hidden=!rows.length;const key=(w?w.name+(w.gm?w.gm.name:'')+(w.fin||'')+(w.dec||'')+(w.ti||0):'')+PANEL+optTab+rows.map(r=>r[2]).join();if(key===optKey)return;optKey=key;el.innerHTML='';
+  el.hidden=!rows.length;const key=(w?w.name+(w.gm?w.gm.name:'')+(w.fin||'')+(w.dec||'')+(w.ti||0)+(w.tfin||'')+(w.tci||0):'')+PANEL+optTab+rows.map(r=>r[2]).join();if(key===optKey)return;optKey=key;el.innerHTML='';
   rows.forEach(([lab,ch,cur,fn,kind])=>{const g=document.createElement('div');g.className='seg glass'+(kind?' '+kind:'');g.setAttribute('role','group');g.setAttribute('aria-label',lab||'Réglages');
     if(lab){const sp=document.createElement('span');sp.textContent=lab;g.appendChild(sp)}
     ch.forEach((c,i)=>{const b=document.createElement('button');b.type='button';
