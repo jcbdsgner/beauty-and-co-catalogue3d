@@ -374,7 +374,9 @@ const NAILS=[
 const NART=['Paillettes et pois noirs','Fleur blanche','Contour or','Dégradé rose gold','Strass','Pois bordeaux','French rouge et nœud bijou','Ruban cadeau','Volutes blanches','Écaille','Paillettes or rosé']
   .map((n,i)=>{const k=String(i+1).padStart(2,'0');return{n,u:'nails-art/nail-art-'+k+'.glb',t:'nails-art/thumb-'+k+'.webp'}});
 const ARTSTART=6,ARTC={};
-function artGet(i){return ARTC[i]||(ARTC[i]=fetch(NART[i].u).then(r=>{if(!r.ok)throw new Error('nail art '+i);return r.arrayBuffer()})
+/* 9 déc. (user): every nail art in two shapes only, Amande and Carré (build_nail.py <n> … glb almond|square → nails-art/formes/) */
+const ARTSH=[['amande','Amande'],['carre','Carré']];   /* 9 déc. (user): two shapes, Amande and Carré; within a shape every nail art uses the very same nail, only the decor changes */
+function artGet(i,sh){const k=i+sh;return ARTC[k]||(ARTC[k]=fetch(NART[i].u.replace('nails-art/','nails-art/formes/').replace('.glb','-'+sh+'.glb')).then(r=>{if(!r.ok)throw new Error('nail art '+i);return r.arrayBuffer()})
   .then(b=>new Promise((res,rej)=>new window.THREE_GLTFLoader().parse(b,'',g=>res(g.scene),rej))).then(sc=>{
     /* glTF: tip toward -Z, top toward +Y, 1 unit = 1 m → stand it up like the procedural nail (tip up, facing +Z), same width (.086) */
     const h=new T.Group();sc.rotation.x=Math.PI/2;h.add(sc);h.scale.setScalar(6.6);h.position.y=-.17*.45;
@@ -382,7 +384,7 @@ function artGet(i){return ARTC[i]||(ARTC[i]=fetch(NART[i].u).then(r=>{if(!r.ok)t
       /* crystals: a mirror-backed look instead of real transmission (one less render pass on the salon iPad) */
       if(m.transmission>0){m.transmission=0;m.metalness=.85;m.roughness=.04}m.needsUpdate=true});
     return h}))}
-function artShow(w,i){w.artWant=i;return artGet(i).then(h=>{if(w.artWant!==i)return;
+function artShow(w,i){const sh=w.artShape||'amande',k=i+sh;w.artWant=k;return artGet(i,sh).then(h=>{if(w.artWant!==k)return;
     if(w.artObj){w.ng.remove(w.artObj);w.artObj.traverse(o=>{const k=targets.indexOf(o);if(k>=0)targets.splice(k,1)})}
     w.artObj=h;w.ng.add(h);w.nail.visible=false;h.traverse(o=>{if(o.isMesh){o.userData={type:'work',w};targets.push(o)}})}).catch(e=>console.warn(e))}
 /* 7 déc.: the « Atelier », a manicure table against the left wall of the Nails corridor; its nail is the only one with the full panel
@@ -791,6 +793,20 @@ function studioDark(){if(STUDIO_DARK)return STUDIO_DARK;const pm=new T.PMREMGene
 function effMat(w,fx){if(w.mats[fx])return w.mats[fx];const env=studioEnv();let m;
   if(fx==='chrome')   /* all on the surface: mirror metal, a slight colour shift with the angle */
     m=new T.MeshPhysicalMaterial({metalness:1,roughness:.05,envMap:env,envMapIntensity:1.1,iridescence:.45,iridescenceIOR:1.3,iridescenceThicknessRange:[250,450],side:T.DoubleSide});
+  else if(fx==='aurora'){   /* 9 déc. TEST: sheer milky nude under a strong thin film: pink, violet-blue and gold drifting over the nail with the angle */
+    const c=document.createElement('canvas');c.width=64;c.height=256;const g=c.getContext('2d'),im=g.createImageData(64,256);
+    for(let y=0;y<256;y++)for(let x=0;x<64;x++){const u=x/63,v=y/255,t=.15+.7*v+.08*Math.sin(u*3.1+v*2)+.05*Math.sin(v*6.3);const k=(y*64+x)*4,q=Math.max(0,Math.min(255,t*255));im.data[k]=im.data[k+1]=im.data[k+2]=q;im.data[k+3]=255}
+    g.putImageData(im,0,0);const tt=new T.CanvasTexture(c);
+    m=new T.MeshPhysicalMaterial({metalness:.85,roughness:.08,clearcoat:.6,clearcoatRoughness:.03,specularIntensity:1,iridescence:1,iridescenceIOR:1.8,iridescenceThicknessMinimum:240,iridescenceThicknessMaximum:820,iridescenceThicknessMap:tt,
+      sheen:.8,sheenRoughness:.35,sheenColor:new T.Color(0x8e9cff),envMap:env,envMapIntensity:1.15,side:T.DoubleSide});
+    m.defines={USE_UV:''};
+    m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      { vec3 vd=normalize(vViewPosition);float ct=clamp(dot(normal,vd),0.,1.);float u0=vUv.x*2.-1.;
+        float core=smoothstep(.15,.6,vUv.y)*smoothstep(1.,.55,vUv.y)*(1.-u0*u0);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.95,.68),core*.6); }  /* a warm golden glow inside, as in the photo */
+           /* warm core */`).replace('#include <opaque_fragment>',`{float l=dot(outgoingLight,vec3(.3,.5,.2));outgoingLight=mix(outgoingLight,outgoingLight*vec3(.62,.7,1.05),smoothstep(.2,.55,l)*.8);}   /* the brightest reflections turn lavender-blue, as in the photo */
+#include <opaque_fragment>`)};
+    m.customProgramCacheKey=()=>'aurora'}
   else if(fx==='simple')   /* paint laid on: satin, one soft highlight, no depth */
     m=new T.MeshPhysicalMaterial({roughness:.42,clearcoat:.15,clearcoatRoughness:.35,specularIntensity:.6,envMap:env,envMapIntensity:.5,side:T.DoubleSide});
   else if(fx==='jelly'){   /* 9 déc. (user photo, red hexagon glitter): saturated blood-red jelly, near black at the edges, sharp white top-coat windows, no milky haze */
@@ -861,10 +877,19 @@ function decoTex(r){const key=[r.motif,r.tip,r.col,r.spark,r.hex].join('|');if(D
   if(r.tip){const T2=r.tip,clip=()=>{smile(.8,.12);g.clip()};g.save();g.filter='blur(.6px)';
     if(T2==='liseret'){g.save();smile(.86,.1);g.clip();g.fillStyle='#b3121f';g.fillRect(0,0,256,512);g.restore();g.save();smile(.92,.1);g.clip();g.globalCompositeOperation='destination-out';g.fillRect(0,0,256,512);g.restore()}
     else if(T2==='ecaille')tortoise(clip);
+    else if(T2==='orpail'){   /* 9 déc. (user photo): reflective champagne glitter, packed at the free edge, thinning out below the line; no flat gold */
+      g.filter='none';const[gc,gg]=cnv(256,512);gg.fillStyle='#000';gg.fillRect(0,0,256,512);
+      const ey=x=>{const u=x/128-1;return(1-(.8-.12*u*u))*512},GC=['#fffdf6','#f1e6cf','#e2d3b4','#c9b896','#fff8e8','#a8977a','#857660'];
+      const grain=(x,y,R,p)=>{g.globalAlpha=.85+rnd()*.15;g.fillStyle=GC[(rnd()*GC.length)|0];g.beginPath();g.arc(x,y,R,0,Math.PI*2);g.fill();
+        if(rnd()<p){gg.globalAlpha=.5+rnd()*.5;gg.fillStyle='#fff';gg.beginPath();gg.arc(x,y,R+.4,0,Math.PI*2);gg.fill()}};
+      g.save();g.beginPath();g.moveTo(0,0);g.lineTo(256,0);for(let x=256;x>=0;x-=4)g.lineTo(x,ey(x)-4+rnd()*8);g.closePath();g.fillStyle='rgba(150,134,112,.9)';g.fill();g.restore();
+      for(let k=0;k<950;k++){const x=rnd()*256,y=rnd()*(ey(x)+5);grain(x,y,2.1+rnd()*1.7,.35)}   /* 9 déc. (user): fewer, bigger grains, as on the photo */
+      g.globalAlpha=1;for(let k=0;k<55;k++){const x=8+rnd()*240,y=ey(x)-2-Math.log(1-rnd()*.999)*55,R=1.6+rnd()*1.2;g.fillStyle=rnd()<.5?'#fffaf2':'#f6dccf';g.beginPath();g.arc(x,y,R,0,Math.PI*2);g.fill();gg.globalAlpha=.8;gg.fillStyle='#fff';gg.beginPath();gg.arc(x,y,R+.4,0,Math.PI*2);gg.fill()}   /* the stray specks below the line: bright points, as on the photo */
+      g.globalAlpha=1;GLINT[key]=tex(gc)}
     else{clip();g.fillStyle={blanc:'#ffffff',argent:'#c9cbd2',orpail:'#d2a03c',pois:'#a3122a',or:'#d4a940',cuivre:'#9a5442'}[T2]||T2;g.fillRect(0,0,256,512);
-      if(T2==='or'){const gr=g.createLinearGradient(0,0,256,120);gr.addColorStop(0,'#a87b2a');gr.addColorStop(.5,'#f6e09a');gr.addColorStop(1,'#b8862e');g.fillStyle=gr;g.fillRect(0,0,256,512)}
+      if(T2==='or'){   /* 9 déc. (user photo): mirror-chrome gold, not a yellow paint: soft gold, bright near-white bands, dark olive edges (metal, see applyRecipe) */
+        const gr=g.createLinearGradient(0,0,256,40);[[0,'#5e4a24'],[.16,'#b3955c'],[.3,'#fff6dc'],[.42,'#c9ad72'],[.6,'#8a703c'],[.76,'#efdcaa'],[.9,'#a08450'],[1,'#4e3d1c']].forEach(([o,c])=>gr.addColorStop(o,c));g.fillStyle=gr;g.fillRect(0,0,256,512);}
       if(T2==='argent')specks(700,0,150,['#ffffff','#9aa0ad','#e6e8ee'],1.8);
-      if(T2==='orpail')specks(700,0,150,['#fff6d0','#b07a20','#f3d98a'],1.8);
       if(T2==='cuivre')specks(900,0,150,['#ffd6c8','#e88a78','#ff9fa8','#5e2a20','#f6b8a0'],1.8);   /* 8 déc.: rose-gold glitter tip from the salon photo */
       if(T2==='pois')dots([[50,40,8],[110,26,8],[170,44,8],[220,24,7],[80,84,7],[146,90,7],[206,78,6],[26,96,5]],'#ffffff')}
     g.restore()}
@@ -884,26 +909,27 @@ function nailRig(w){w.mats={};w.colT=new T.Color();w.band=new T.Color();w.bandT=
   w.deco.renderOrder=1;w.deco.visible=false;w.nail.add(w.deco);return w.nail}
 function applyRecipe(w,r,now){w.r={...r};const m=effMat(w,r.fx);if(w.nail.material!==m){w.nail.material=m;w.nm=m;m.color.copy(w.colT)}
   if(r.fx==='cateye'){const ce=CATE[r.col];if(ce){w.colT.copy(lin(ce[0]));w.bandT.copy(lin(ce[1])).multiplyScalar(1.3)}else{w.colT.copy(lin(mixc(r.col,'#000000',.35)));w.bandT.copy(lin(mixc(r.col,'#ffc9b8',.55))).multiplyScalar(1.3)}}else w.colT.copy(lin(r.fx==='jelly'?'#7c0314':r.col));   /* jelly: lit blood red at the centre, the shader darkens the edges */
-  const d=(r.motif&&r.motif!=='aucun')||r.tip||r.spark||r.hex;w.deco.visible=!!d;if(d){const dm=w.deco.material;dm.map=decoTex(r);dm.emissiveMap=GLINT[[r.motif,r.tip,r.col,r.spark,r.hex].join('|')]||null;dm.emissive.setRGB(...(dm.emissiveMap?[1,.97,.9]:[0,0,0]));dm.userData.gm.value=r.hex?1:0;
-    dm.envMapIntensity=r.hex?.12:.6;dm.clearcoat=r.hex?0:.5;dm.needsUpdate=true}   /* hex: no pink room haze on the red flakes */
+  const d=(r.motif&&r.motif!=='aucun')||r.tip||r.spark||r.hex;w.deco.visible=!!d;if(d){const dm=w.deco.material;dm.map=decoTex(r);dm.emissiveMap=GLINT[[r.motif,r.tip,r.col,r.spark,r.hex].join('|')]||null;dm.emissive.setRGB(...(dm.emissiveMap?[1,.97,.9]:[0,0,0]));dm.userData.gm.value=r.hex?1:0;   /* 9 déc.: the glint glow only where there is a glint map; without it the whole decor layer turned white */
+    {const mt=r.tip==='or'&&!r.motif;dm.metalness=mt?1:0;dm.roughness=mt?.14:.32;dm.envMapIntensity=mt?1.5:r.hex?.12:.6;dm.clearcoat=r.hex?0:.5}   /* hex: no pink room haze on the red flakes (the jelly's top coat already shines) */dm.needsUpdate=true}
   if(now){w.nm.color.copy(w.colT);w.band.copy(w.bandT)}}
 /* B10: on the French, an extra finish goes over the nude-rosé part only; the tip stays as it is */
 const FRENCH_OVER={chrome:{fx:'chrome',col:'#e9c6cf'},cateye:{fx:'cateye',col:'#e2aea6'},art:{fx:'gloss',col:FRENCH_BASE,motif:'fleurs'}};
 /* v36: every nail combines a finish, a colour and a decor (French tip or one of the motifs); the five plinths are only starting looks */
 const NFIN=[['gloss','Simple'],['chrome','Chrome'],['cateye','Cat eye']];
 /* 7 déc.: every option below comes from the salon's own photos (Drive « nails », sources-nails-options/) */
-const NPAL={gloss:[FRENCH_BASE,'#b9958e','#c8121c','#9b0f1f','#c43a34','#5e0c17','#3b0c14','#3d1630','#20101c','#7a0a12'],
-  chrome:['#e6d6cc','#c08f9c','#7a63c9','#c3a052'],
+const NPAL={gloss:[FRENCH_BASE,'#b9958e','#c8121c','#9b0f1f','#c43a34','#5e0c17','#3b0c14','#3d1630','#20101c','#5c030e'],
+  chrome:['#e6d6cc','#c08f9c','#7a63c9','#c3a052','#e6cdc6'],
   cateye:['#15161a','#8a6a5a','#2a1510','#6a7078','#6a0a0e','#b03a50','#d9dde2','#e6c4b4','#7a5048']};
+const AURORA=new Set(['#e6cdc6']);   /* 9 déc. (user photo, validated): natural multicolour chrome, sheer milky nude, colours with the angle */
 const SPARK=new Set(['#c43a34','#3d1630']);   /* the two shimmer lacquers of the Simple tips */
-const HEXG=new Set(['#7a0a12']);   /* 9 déc. (user photo): blood-red jelly full of chunky red hexagon glitter, a few dark flakes */
+const HEXG=new Set(['#5c030e']);   /* 9 déc. (user photo): blood-red jelly full of chunky red hexagon glitter, a few dark flakes */
 /* cat eye: [base, light band] measured on the photos (black with a silver band, red with a bright red band…) */
 const CATE={'#15161a':['#15161a','#dfe4ec'],'#8a6a5a':['#7a5a4c','#f0c8a8'],'#2a1510':['#24120d','#c08458'],'#6a7078':['#5c626b','#e4ecf6'],
   '#6a0a0e':['#4e0507','#ff3a34'],'#b03a50':['#902a3e','#ffa4b4'],'#d9dde2':['#c9ced6','#ffffff'],'#e6c4b4':['#d9b2a2','#fff1e0'],'#7a5048':['#5e3e38','#f0bfa6']};
 const NDEC=[['','Aucun'],['french','French'],['strass','Strass'],['paillettes','Paillettes'],['pois','Pois'],['noeud','Nœud bijou'],['ruban','Ruban cadeau'],['volutes','Volutes'],['ecaille','Écaille'],['fleur','Fleur blanche'],['contour','Contour or']];
 const NTIP=[['blanc','Blanc'],['argent','Paillettes argent'],['orpail','Paillettes or'],['pois','Rouge à pois'],['liseret','Liseré rouge'],['ecaille','Écaille'],['or','Or métallisé'],['cuivre','Paillettes cuivre rosé']];
 const TIPCSS={blanc:'#ffffff',argent:'radial-gradient(circle at 30% 30%,#fff 0 8%,transparent 9%),radial-gradient(circle at 70% 60%,#fff 0 6%,transparent 7%),#c9cbd2',
-  orpail:'radial-gradient(circle at 35% 35%,#fff6d0 0 8%,transparent 9%),radial-gradient(circle at 65% 65%,#fff6d0 0 6%,transparent 7%),#d2a03c',
+  orpail:'radial-gradient(circle at 30% 32%,#fff 0 7%,transparent 8%),radial-gradient(circle at 68% 58%,#fffaf0 0 5%,transparent 6%),radial-gradient(circle at 45% 75%,#f6efe0 0 4%,transparent 5%),linear-gradient(135deg,#bcae94,#e9dfcb 50%,#a39680)',
   pois:'radial-gradient(circle at 35% 40%,#fff 0 14%,transparent 15%),radial-gradient(circle at 68% 66%,#fff 0 12%,transparent 13%),#a3122a',
   liseret:'linear-gradient(#ead5d6 0 55%,#b3121f 56% 72%,#ead5d6 73%)',ecaille:'radial-gradient(circle at 35% 40%,#2a0f06 0 18%,transparent 20%),radial-gradient(circle at 70% 70%,#3a1508 0 14%,transparent 16%),#b05a1c',
   or:'linear-gradient(135deg,#a87b2a,#f3d98a 50%,#b8862e)',
@@ -912,12 +938,12 @@ const NSTART={simple:['gloss',2,''],chrome:['chrome',0,''],cateye:['cateye',0,''
 function nailInit(w){const st=NSTART[w.f];w.fin=st[0];w.ci=st[1];w.dec=st[2];w.ti=0;w.c=NPAL[w.fin];w.sel=w.ci}
 function poseRecipe(w,i){if(i!=null&&i>=0){w.ci=i;w.sel=i}const col=NPAL[w.fin][w.ci],d=w.dec;
   const sp=w.fin==='gloss'&&SPARK.has(col),hx=w.fin==='gloss'&&HEXG.has(col);
-  return{fx:w.fin==='gloss'?(hx&&!d?'jelly':d||sp||hx?'gloss':'simple'):w.fin,col,...(sp?{spark:1}:{}),...(hx?{hex:1}:{}),...(d==='french'?{tip:NTIP[w.ti||0][0]}:d?{motif:d}:{})}}
+  return{fx:w.fin==='gloss'?(hx&&!d?'jelly':d||sp||hx?'gloss':'simple'):w.fin==='chrome'&&AURORA.has(col)?'aurora':w.fin,col,...(sp?{spark:1}:{}),...(hx?{hex:1}:{}),...(d==='french'?{tip:NTIP[w.ti||0][0]}:d?{motif:d}:{})}}
 function setTip(w,i){if(w.ti===i)return;w.ti=i;nailLook(w,w.ci,false)}
 function setFin(w,f){if(w.fin===f)return;w.fin=f;w.c=NPAL[f];w.ci=0;w.sel=0;nailLook(w,w.ci,false)}
 function setDec(w,d){if(w.dec===d)return;w.dec=d;nailLook(w,w.ci,false)}
 const nailDesc=w=>NFIN.find(x=>x[0]===w.fin)[1]+(w.dec?' · '+NDEC.find(x=>x[0]===w.dec)[1]+(w.dec==='french'&&w.ti?' '+NTIP[w.ti][1].toLowerCase():''):'');
-const swCss=(fin,col)=>fin==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:fin==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:HEXG.has(col)?`radial-gradient(circle at 30% 32%,#ff3a24 0 13%,transparent 15%),radial-gradient(circle at 68% 60%,#ff2a1c 0 10%,transparent 12%),radial-gradient(circle at 40% 76%,#e8141a 0 7%,transparent 9%),${col}`:col;
+const swCss=(fin,col)=>fin==='chrome'&&AURORA.has(col)?`linear-gradient(135deg,#f3dcd6 10%,#e9b7d0 30%,#b9b4f2 45%,#f4e2b8 62%,#e6cdc6 80%)`:fin==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:fin==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:HEXG.has(col)?`radial-gradient(circle at 30% 32%,#ff1a12 0 13%,transparent 15%),radial-gradient(circle at 68% 60%,#ff2a1c 0 10%,transparent 12%),radial-gradient(circle at 40% 76%,#e8141a 0 7%,transparent 9%),${col}`:col;
 function nailLook(w,i,now){applyRecipe(w,poseRecipe(w,i),now)}
 /* a single 3D nail (no plinth), e.g. for a shop window: makeNail('cateye','#8e0f1f') returns a Mesh, about 23 cm tall once scaled 1.35 */
 function makeNail(f,col){const w={f,c:[col]};const n=nailRig(w);applyRecipe(w,f==='art'?{fx:'gloss',col,motif:'noeud'}:f==='french'?{fx:'gloss',col:FRENCH_BASE,tip:col}:{fx:f,col},true);return n}
@@ -1532,10 +1558,11 @@ function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
       dec:['Décor',NDEC.map(x=>x[1]),NDEC.findIndex(x=>x[0]===w.dec),i=>setDec(w,NDEC[i][0])],
       tip:['Pointe',NTIP.map(([c,n])=>({sw:TIPCSS[c],lab:'Pointe '+n.toLowerCase()})),w.ti||0,i=>setTip(w,i)],
       shape:['Forme',SHAPES.map(x=>x[1]),SHAPES.findIndex(x=>x[0]===w.shape),i=>{w.shape=SHAPES[i][0];fixLen(w);nailShape(w)}],
+      artShape:['Forme',ARTSH.map(x=>x[1]),ARTSH.findIndex(x=>x[0]===(w.artShape||'amande')),i=>{w.artShape=ARTSH[i][0];artShow(w,w.sel)}],
       len:['Longueur',lensOf(w.shape).map(x=>x[1]),lensOf(w.shape).findIndex(x=>x[0]===w.len),i=>{w.len=lensOf(w.shape)[i][0];nailShape(w)}]};
     /* computer: every row in the left panel; phone: tabs, one row at a time, so the nail stays in view */
     const fr=w.dec==='french';
-    if(!w.atelier)rows=w.f==='art'?[]:w.f==='french'?[R.tip,R.shape,R.len]:[R.shape,R.len];   /* 8 déc.: the French plinth shows its tips (salon photos) */   /* the real nail arts have their own shape */   /* 7 déc.: a plinth nail: colour (swatch row) and size only */
+    if(!w.atelier)rows=w.f==='art'?[R.artShape]:w.f==='french'?[R.tip,R.shape,R.len]:[R.shape,R.len];   /* 8 déc.: the French plinth shows its tips (salon photos) */   /* the real nail arts have their own shape */   /* 7 déc.: a plinth nail: colour (swatch row) and size only */
     else if(PANEL)rows=[R.fin,R.col,R.dec].concat(fr?[R.tip]:[],[R.shape,R.len]);
     else{const TB=[['fin','Finition'],['col','Couleur'],['dec','Décor'],['forme','Forme']];
       rows=(optTab==='forme'?[R.shape,R.len]:optTab==='dec'&&fr?[R.dec,R.tip]:[R[optTab]]).concat([['',TB.map(t=>t[1]),TB.findIndex(t=>t[0]===optTab),i=>{optTab=TB[i][0]},'tabs']])}}
