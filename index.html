@@ -210,6 +210,15 @@ body.panel #navl #exit{position:fixed;top:calc(14px + env(safe-area-inset-top,0p
 @media (max-width:520px){#tour .parts button{padding:0 10px;font-size:15px}#tour .parts button.auto::after{left:10px;right:10px}#tour h2{font-size:23px}#tour .card p{font-size:16px}}
 #hint p{position:absolute;left:var(--x);top:var(--py);transform:translateX(-50%);margin:0;padding:10px 16px;border-radius:16px;background:#fbf4f0;color:#2a1d18;font:600 17px/1.3 'Cabinet Grotesk',system-ui,sans-serif;box-shadow:0 14px 40px -12px rgba(0,0,0,.6);width:max-content;max-width:min(80vw,360px);text-align:center}
 .mk.pulse i{animation:mkp 1.1s ease-out 3}
+/* 10 déc. (user): in the spa, the works off screen wait at the screen's edge on their side (like the hall's edge signs), as spa markers: pink dot with an arrow, the name beside it */
+.emk{position:fixed;left:0;top:0;z-index:3;display:flex;align-items:center;gap:8px;height:44px;padding:4px;border:0;background:none;color:#fff;font:700 15px/1 'Cabinet Grotesk',system-ui,sans-serif;white-space:nowrap;cursor:pointer;text-shadow:0 1px 4px #000,0 0 12px rgba(0,0,0,.85);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.emk[hidden]{display:none}.emk.r{flex-direction:row-reverse}
+.emk i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:#FDCFCA;box-shadow:0 3px 12px rgba(0,0,0,.4);transition:transform .16s}
+.emk i svg{width:18px;height:18px;fill:none;stroke:#2a1d18;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;animation:emkl 1.6s ease-in-out 3}.emk.r i svg{animation-name:emkr}
+@keyframes emkl{50%{transform:translateX(-3px)}}@keyframes emkr{50%{transform:translateX(3px)}}
+@media (hover:hover){.emk:hover i{transform:scale(1.1)}}
+.emk:active i{transform:scale(.94)}.emk:focus-visible{outline:2px solid #f3e7dc;outline-offset:2px;border-radius:24px}
+@media (prefers-reduced-motion:reduce){.emk i svg{animation:none}}
 /* 7 déc.: Spa and Bar Beauty are places, not works: the same pink panel as the door signs (« Hair → »), centred over their point */
 .mk.go button,.mk.go.rev button{left:0;right:auto;transform:translateX(-50%);flex-direction:row;gap:10px;height:54px;padding:0 18px 0 22px;border-radius:3px;background:#FDCFCA;color:#2a1d18;font:700 19px/1 'Cabinet Grotesk',system-ui,sans-serif;text-shadow:none;box-shadow:0 14px 34px -8px rgba(0,0,0,.6)}
 .mk.go button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
@@ -1857,7 +1866,7 @@ $('coifL').onclick=()=>{uses++;coifShow(coifI-1)};$('coifR').onclick=()=>{uses++
 function closeCoif(){const el=$('coif');el.hidden=true;el.querySelectorAll('video').forEach(v=>v.pause())}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('coif').hidden){e.stopImmediatePropagation();closeCoif()}},true);
 /* ================= buttons hung in the 3D ================= */
-const SIGNS=[],MKS=[],ARW='<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',ARL='<svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+const SIGNS=[],MKS=[],SPAEDGE=[],ARW='<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',ARL='<svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
 function tags(){const box=$('tags');
   /* doors: the street door, then the two wing doors; each sign hangs from its lintel on two brass cables */
   [['Entrer',null,V(0,1.05,7.32),1.05],['Nails','nails',V(NX.c+1.05,2.2,.2),2.53],['Spa','spa',V(NX.c+.25,2.2,.2),2.53],['Hair','ext',V(EX.c,2.2,.2),2.53]].forEach(([t,wg,at,top])=>{
@@ -1878,6 +1887,9 @@ function tags(){const box=$('tags');
   NAILS.forEach(w=>add(w,0,1.86,.36,w.name));
    /* 8 déc. (user): a « + » marker like the nail finishes, no longer a pink sign */
   SPAW.forEach(w=>{if(w!==SPAV.w)add(w,0,w.top,.03,w.name)});
+  /* 10 déc. (user): the spa's edge markers, one per work (shown only while it is off screen) */
+  SPAW.forEach(w=>{const el=document.createElement('button');el.className='emk';el.type='button';el.hidden=true;el.innerHTML='<i></i><span></span>';el.querySelector('span').textContent=w.name;
+    el.setAttribute('aria-label','Voir '+w.name);el.onclick=()=>{lastInput=time;setFocus(w)};box.appendChild(el);SPAEDGE.push({el,w,left:null})});
 
   /* B19: « Bar Beauty » marker; touching it walks you to the little table and looks at the cocktail */
   if(BAR&&BARW){add({name:'Bar Beauty',bar:true,g:BAR,far:true,act:()=>setFocus(BARW)},0,1.45,0,'Bar Beauty');goMk()}
@@ -1910,6 +1922,13 @@ function tags3d(dt){const W=innerWidth,H=innerHeight,busy=fading||state==='enter
   edges.sort((a,b)=>a.g.side-b.g.side);
   edges.forEach(e=>{let y=H*.42;const hit=()=>shown.find(r=>e.x<r.x1+8&&e.x+e.w>r.x0-8&&y<r.y1+8&&y+54>r.y0-8);for(let k=0;k<8;k++){const r=hit();if(!r)break;y=r.y1+10}
     e.g.el.style.transform=`translate3d(${e.x}px,${y}px,0)`;shown.push({x0:e.x,x1:e.x+e.w,y0:y,y1:y+54})});
+  /* 10 déc. (user): in the spa (arrival or walking), each work off screen waits at the edge on its side, stacked, so you know to turn; on a phone, lower, under the frames and the hammam screen */
+  {const on=!busy&&wing==='spa'&&(state==='free'||state==='focus'&&focus.w.overview),side=[[],[]];
+    SPAEDGE.forEach(e=>{e.el.hidden=true;if(!on)return;const p=proj(e.w.center,sp);if(!(p.back||p.x<30||p.x>W-30))return;
+      tmp.copy(e.w.center).applyMatrix4(cam.matrixWorldInverse);side[tmp.x<0?0:1].push({e,a:Math.abs(Math.atan2(tmp.x,-tmp.z))})});
+    side.forEach((arr,j)=>{const left=j===0;arr.sort((a,b)=>a.a-b.a).forEach(({e},i)=>{e.el.hidden=false;e.el.classList.toggle('r',!left);
+      if(e.left!==left){e.left=left;e.el.firstChild.innerHTML=left?ARL:ARW}const bw=e.el.offsetWidth||160;
+      e.el.style.transform=`translate3d(${left?10:W-10-bw}px,${Math.round(H*(W<700?.6:.4)+i*54)}px,0)`})})}
   /* B17 (v32): a short « Découvrir » button sitting just above the floating card, so it never hides it */
   {const b=$('gift');let on=!busy&&isHall()&&GIFT;if(on){GIFT.getWorldPosition(sp);sp.y+=.19;const p=proj(sp,sq),bw=b.offsetWidth||150,bh=b.offsetHeight||44;on=!p.back&&p.x>bw/2*.6&&p.x<W-bw/2*.6&&p.y>110&&p.y<H-120;
     if(on){const d=cam.position.distanceTo(sp),s2=clamp(5/d,.75,1.05),x=clamp(p.x-bw*s2/2,8,W-8-bw*s2);b.style.transform=`translate3d(${x}px,${p.y-bh*s2-2}px,0) scale(${s2})`}}b.hidden=!on}
