@@ -959,7 +959,7 @@ const NPAL={gloss:[FRENCH_BASE,'#b9958e','#c8121c','#9b0f1f','#c43a34','#5e0c17'
 /* 9 déc. (user: the photos are the authority): cat eye looks that come with a decor on the photo. 07 nude doré + white French, 08 rose pailleté + white French, 06 rubis + white bow */
 const CEDEC={'#9a6a72':{spark:1},'#6a0a0f':{motif:'noeudblanc'}};   /* 9 déc. (user): white tips belong to French; cat eye keeps the bow (06) and the glitter of 08 */
 /* French plinth: the simple bases + the two cat eye bases of photos 07 and 08; the plain tip takes any simple colour (white first) */
-const FRCE=new Set(['#e6c4b4','#9a6a72']),FRPAL=[FRENCH_BASE,'#b9958e'];   /* 10 déc. (user): French bases = the two nudes only */
+const FRCE=new Set(['#e6c4b4','#9a6a72']),FRCH=new Set([NPAL.chrome[0],NPAL.chrome[NPAL.chrome.length-1]]),FRPAL=[FRENCH_BASE,'#b9958e',...FRCH];   /* 10 déc. (user): French bases = the two nudes, then the first and last chrome */
 const AURORA=new Set(['#e6cdc6']);   /* 9 déc. (user photo, validated): natural multicolour chrome, sheer milky nude, colours with the angle */
 const SPARK=new Set(['#c43a34','#3d1630']);   /* the two shimmer lacquers of the Simple tips */
 const HEXG=new Set(['#5c030e']);   /* 9 déc. (user photo): blood-red jelly full of chunky red hexagon glitter, a few dark flakes */
@@ -981,6 +981,7 @@ const NSTART={simple:['gloss',2,''],chrome:['chrome',0,''],cateye:['cateye',0,''
 function nailInit(w){const st=NSTART[w.f];w.fin=st[0];w.ci=st[1];w.dec=st[2];w.ti=0;w.tc=0;w.c=w.f==='french'?FRPAL:NPAL[w.fin];w.sel=w.ci}
 function poseRecipe(w,i){if(i!=null&&i>=0){w.ci=i;w.sel=i}const fr=w.f==='french',col=(fr?FRPAL:NPAL[w.fin])[w.ci],d=w.dec,tipOf=()=>NTIP[w.ti||0][0]==='blanc'&&fr?TIPCOLS[w.tc||0]:NTIP[w.ti||0][0],tipR=()=>{const t=tipOf();return CETIPS.has(t)?{ctip:t}:{tip:t}};
   if(fr&&FRCE.has(col))return{fx:'cateye',col,...CEDEC[col]||{},...tipR()};   /* photos 07 / 08: cat eye base under the French tip */
+  if(fr&&FRCH.has(col))return{fx:AURORA.has(col)?'aurora':'chrome',col,...tipR()};   /* 10 déc.: chrome base under the French tip */
   const sp=w.fin==='gloss'&&SPARK.has(col),hx=w.fin==='gloss'&&HEXG.has(col);
   return{fx:w.fin==='gloss'?(hx&&!d?'jelly':d||sp||hx?'gloss':'simple'):w.fin==='chrome'&&AURORA.has(col)?'aurora':w.fin,col,...(sp?{spark:1}:{}),...(hx?{hex:1}:{}),...(d==='french'?(w.atelier?{}:tipR()):d?{motif:d}:{}),...(w.fin==='cateye'&&!d&&CEDEC[col]?CEDEC[col]:{})}}
 function setTip(w,i){if(w.ti===i)return;w.ti=i;nailLook(w,w.ci,false)}
@@ -1567,7 +1568,7 @@ function ui(){setPanel(PMQ.matches&&state==='focus'&&wantsPanel(focus.w),true);c
   crumbs();$('t2').textContent=t2;$('t3').textContent=t3;$('tip').hidden=true;
   const w=state==='focus'&&(focus.w.hair||(focus.w.f&&!focus.w.atelier))?focus.w:null,row=$('sw').firstElementChild;$('sw').hidden=!w;
   if(w&&swFor!==w){swFor=w;row.innerHTML='';(w.hair?HAIR.map(h=>h[1]):w.c).forEach((col,i)=>{const hb=w.hair&&HAIR[i][2];const b=document.createElement('button'),dot=document.createElement('i');b.className='chip';b.type='button';
-      dot.style.background=w.f==='art'?`center/cover no-repeat url(${col})`:w.f==='french'&&FRCE.has(col)?swCss('cateye',col,1):w.f?swCss(w.fin,col):w.f==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:w.f==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:hb?`linear-gradient(to bottom,${hb} 30%,transparent 72%),repeating-linear-gradient(100deg,${hb} 0 1.5px,${col} 2.5px 3.5px,${hb} 4.5px 6px,${col} 7px 7.5px,${hb} 8.5px 10px),${hb}`:col;   /* 9 déc.: black, caramel reflections toward the ends */
+      dot.style.background=w.f==='art'?`center/cover no-repeat url(${col})`:w.f==='french'&&FRCE.has(col)?swCss('cateye',col,1):w.f==='french'&&FRCH.has(col)?swCss('chrome',col):w.f?swCss(w.fin,col):w.f==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:w.f==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:hb?`linear-gradient(to bottom,${hb} 30%,transparent 72%),repeating-linear-gradient(100deg,${hb} 0 1.5px,${col} 2.5px 3.5px,${hb} 4.5px 6px,${col} 7px 7.5px,${hb} 8.5px 10px),${hb}`:col;   /* 9 déc.: black, caramel reflections toward the ends */
       b.setAttribute('aria-label',w.hair?HAIR[i][0]:w.f==='art'?NART[i].n:'Couleur '+(i+1));b.appendChild(dot);b.onclick=()=>{lastInput=time;pickColor(w,i);w.picked=1;ui()};row.appendChild(b)})}
   if(w)[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===w.sel));
   document.documentElement.style.setProperty('--swH',w?'60px':'0px');opts();
