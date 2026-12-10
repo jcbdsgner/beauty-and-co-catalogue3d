@@ -162,7 +162,7 @@ body.panel #navl #exit{position:fixed;top:calc(14px + env(safe-area-inset-top,0p
 #opts .seg button:focus-visible{outline:2px solid #f3e7dc}
 @media (max-width:640px){#opts .seg{padding:2px 4px 2px 12px}
 #opts .seg.dense{padding:2px 3px 2px 10px;gap:0}#opts .seg.dense>span{font-size:13px}#opts .seg.dense button{min-width:34px;padding:0 4px;font-size:14px}   /* 7 déc.: the 8 hair lengths fit a 360 px phone */#opts .seg>span{font-size:14px;margin-right:2px}#opts .seg button{padding:0 8px;font-size:15px}
-#opts .seg[aria-label=Pointe] button.dotb,#opts .seg[aria-label='Couleur pointe'] button.dotb{width:36px;min-width:36px}   /* 8 déc.: the 8 French tips fit a 390 px phone; 10 déc.: the 7 tip colours too */}
+#opts .seg[aria-label=Pointe] button.dotb{width:36px;min-width:36px}#opts .seg[aria-label='Couleur pointe'] button.dotb{width:30px;min-width:30px}#opts .seg[aria-label='Couleur pointe'] button.dotb i{width:25px;height:25px}   /* 8 déc.: the 8 French tips fit a 390 px phone; 10 déc.: the 8 tip colours too (longer label, narrower dots) */}
 #t3{font:700 16px/1.3 'Cabinet Grotesk',system-ui,sans-serif;color:#FDCFCA;margin-top:4px;white-space:pre-line}
 #t3:empty{display:none}
 #dest button.cta{background:#FDCFCA;color:#2a1d18;border-color:#FDCFCA}
@@ -863,15 +863,19 @@ function decoTex(r){const key=[r.motif,r.tip,r.col,r.spark,r.hex].join('|');if(D
   const smile=(v0,k)=>{g.beginPath();g.moveTo(0,0);g.lineTo(256,0);for(let x=256;x>=0;x-=8){const u=x/128-1,v=v0-k*u*u;g.lineTo(x,(1-v)*512)}g.closePath()};
   if(r.spark)specks(420,0,512,['#ffffff','#ffd9e0','#f3c9a0'],1.4);
   /* 9 déc.: red hexagon glitter (user photo): dark flakes deep in the jelly, then bright red hexagons of three sizes, each with a lit facet */
-  if(r.hex){const hx=(x,y,R,a)=>{g.beginPath();for(let k=0;k<6;k++){const t=a+k*Math.PI/3;g.lineTo(x+R*Math.cos(t),y+R*Math.sin(t))}g.closePath()};
-    for(let k=0;k<90;k++){g.globalAlpha=.4+rnd()*.4;g.fillStyle=rnd()<.5?'#2a0306':'#45050b';hx(rnd()*256,rnd()*512,3+rnd()*8,rnd()*3);g.fill()}
+  /* 10 déc.: tip=true draws the same glitter on the French tip only (y above the smile line, counts scaled to its area) */
+  const hexLayer=tip=>{const hx=(x,y,R,a)=>{g.beginPath();for(let k=0;k<6;k++){const t=a+k*Math.PI/3;g.lineTo(x+R*Math.cos(t),y+R*Math.sin(t))}g.closePath()};
+    const ey=x=>{const u=x/128-1;return(1-(.8-.12*u*u))*512},f=tip?.32:1,Y=x=>tip?rnd()*(ey(x)+4):10+rnd()*492;
+    for(let k=0;k<90*f;k++){const x=rnd()*256;g.globalAlpha=.4+rnd()*.4;g.fillStyle=rnd()<.5?'#2a0306':'#45050b';hx(x,tip?Y(x):rnd()*512,3+rnd()*8,rnd()*3);g.fill()}
     /* 9 déc. (user): the hexagons are reflective: each one flashes at its own angle (glint map, like the champagne tip) */
     const[gc,gg]=cnv(256,512);gg.fillStyle='#000';gg.fillRect(0,0,256,512);
-    [[11,15],[26,8],[90,3.5]].forEach(([n,R0])=>{for(let k=0;k<n;k++){const x=8+rnd()*240,y=10+rnd()*492,R=R0*(.75+rnd()*.5),a=rnd()*3;
+    if(tip){gg.beginPath();gg.moveTo(0,0);gg.lineTo(256,0);for(let x=256;x>=0;x-=8)gg.lineTo(x,ey(x));gg.closePath();gg.clip()}
+    [[11,15],[26,8],[90,3.5]].forEach(([n,R0])=>{for(let k=0;k<n*f;k++){const x=8+rnd()*240,y=Y(x),R=R0*(.75+rnd()*.5)*(tip?.8:1),a=rnd()*3;
       g.globalAlpha=.75+rnd()*.25;g.fillStyle=['#ff0a1c','#e8021a','#c80016','#ff1c2c'][k%4];hx(x,y,R,a);g.fill();
       if(R>5){g.globalAlpha=.45;g.fillStyle='#ff4a52';hx(x-R*.25,y-R*.25,R*.35,a);g.fill()}
       if(rnd()<.6){gg.globalAlpha=.55+rnd()*.45;{const gv=40+(rnd()*200|0);gg.fillStyle=`rgb(255,${gv},${gv*.85|0})`};   /* green/red ratio = this hexagon's own flash phase (kept through antialiasing) */const hg=(x0,y0,R1)=>{gg.beginPath();for(let j=0;j<6;j++){const t=a+j*Math.PI/3;gg.lineTo(x0+R1*Math.cos(t),y0+R1*Math.sin(t))}gg.closePath();gg.fill()};hg(x,y,R*.85)}}});
-    g.globalAlpha=1;GLINT[key]=tex(gc)}
+    g.globalAlpha=1;GLINT[key]=tex(gc)};
+  if(r.hex)hexLayer(false);
   if(M==='strass'){[[108,322,24],[160,378,18],[90,396,14],[150,292,13],[190,340,11],[124,438,11],[70,340,9],[200,410,8]].forEach(([x,y,R],i)=>{const gr=g.createRadialGradient(x-R*.3,y-R*.3,1,x,y,R);gr.addColorStop(0,'#ffffff');gr.addColorStop(.45,['#d9e8ff','#ffd6ec','#e9e0ff'][i%3]);gr.addColorStop(1,'#8a90a8');g.fillStyle=gr;g.beginPath();g.arc(x,y,R,0,Math.PI*2);g.fill();g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=1;g.stroke()})}
   if(M==='paillettes')specks(1800,0,360,['#e8c070','#ffffff','#c99aa8','#b8a0e0','#f6e3b0'],3.2,2.4);
   if(M==='pois'){specks(260,0,512,['#f3d9a0','#ffffff'],1.2);const col=light?'#6a0f1f':'#f6efe8';const pts=[];for(let y=70;y<480;y+=62)for(let x=(y/62)%2?52:92;x<240;x+=82)pts.push([x+rnd()*10,y+rnd()*10,7]);dots(pts,col)}
@@ -901,6 +905,8 @@ function decoTex(r){const key=[r.motif,r.tip,r.col,r.spark,r.hex].join('|');if(D
       for(let k=0;k<950;k++){const x=rnd()*256,y=rnd()*(ey(x)+5);grain(x,y,2.1+rnd()*1.7,.35)}   /* 9 déc. (user): fewer, bigger grains, as on the photo */
       g.globalAlpha=1;for(let k=0;k<55;k++){const x=8+rnd()*240,y=ey(x)-2-Math.log(1-rnd()*.999)*55,R=1.6+rnd()*1.2;g.fillStyle=rnd()<.5?'#fffaf2':'#f6dccf';g.beginPath();g.arc(x,y,R,0,Math.PI*2);g.fill();gg.globalAlpha=.8;gg.fillStyle='#fff';gg.beginPath();gg.arc(x,y,R+.4,0,Math.PI*2);gg.fill()}   /* the stray specks below the line: bright points, as on the photo */
       g.globalAlpha=1;GLINT[key]=tex(gc)}
+    else if(HEXG.has(T2)){g.filter='none';clip();   /* 10 déc. (user): the Simple's red hexagon glitter as a French tip: blood-red jelly, darker at the edges, then the glitter */
+      const gr=g.createLinearGradient(0,0,256,0);[[0,'#2a0306'],[.18,'#6a0812'],[.5,'#8a0a16'],[.82,'#6a0812'],[1,'#2a0306']].forEach(([o,c2])=>gr.addColorStop(o,c2));g.fillStyle=gr;g.fillRect(0,0,256,512);hexLayer(true)}
     else{clip();g.fillStyle={blanc:'#ffffff',argent:'#c9cbd2',orpail:'#d2a03c',pois:'#a3122a',or:'#d4a940',cuivre:'#9a5442'}[T2]||T2;g.fillRect(0,0,256,512);
       if(T2==='or'){   /* 9 déc. (user photo): mirror-chrome gold, not a yellow paint: soft gold, bright near-white bands, dark olive edges (metal, see applyRecipe) */
         const gr=g.createLinearGradient(0,0,256,40);[[0,'#5e4a24'],[.16,'#b3955c'],[.3,'#fff6dc'],[.42,'#c9ad72'],[.6,'#8a703c'],[.76,'#efdcaa'],[.9,'#a08450'],[1,'#4e3d1c']].forEach(([o,c])=>gr.addColorStop(o,c));g.fillStyle=gr;g.fillRect(0,0,256,512);}
@@ -924,8 +930,8 @@ function nailRig(w){w.mats={};w.colT=new T.Color();w.band=new T.Color();w.bandT=
   w.deco.renderOrder=1;w.deco.visible=false;w.nail.add(w.deco);return w.nail}
 function applyRecipe(w,r,now){w.r={...r};const m=effMat(w,r.fx);if(w.nail.material!==m){w.nail.material=m;w.nm=m;m.color.copy(w.colT)}
   if(r.fx==='cateye'){const ce=CATE[r.col];if(ce){w.colT.copy(lin(ce[0]));w.bandT.copy(lin(ce[1])).multiplyScalar(1.3)}else{w.colT.copy(lin(mixc(r.col,'#000000',.35)));w.bandT.copy(lin(mixc(r.col,'#ffc9b8',.55))).multiplyScalar(1.3)}}else w.colT.copy(lin(r.fx==='jelly'?'#7c0314':r.col));   /* jelly: lit blood red at the centre, the shader darkens the edges */
-  const d=(r.motif&&r.motif!=='aucun')||r.tip||r.spark||r.hex;w.deco.visible=!!d;if(d){const dm=w.deco.material;dm.map=decoTex(r);dm.emissiveMap=GLINT[[r.motif,r.tip,r.col,r.spark,r.hex].join('|')]||null;dm.emissive.setRGB(...(dm.emissiveMap?[1,.97,.9]:[0,0,0]));dm.userData.gm.value=r.hex?1:0;   /* 9 déc.: the glint glow only where there is a glint map; without it the whole decor layer turned white */
-    {const mt=r.tip==='or'&&!r.motif;dm.metalness=mt?1:0;dm.roughness=mt?.14:.32;dm.envMapIntensity=mt?1.5:r.hex?.12:.6;dm.clearcoat=r.hex?0:.5}   /* hex: no pink room haze on the red flakes (the jelly's top coat already shines) */dm.needsUpdate=true}
+  const d=(r.motif&&r.motif!=='aucun')||r.tip||r.spark||r.hex;w.deco.visible=!!d;if(d){const dm=w.deco.material;dm.map=decoTex(r);dm.emissiveMap=GLINT[[r.motif,r.tip,r.col,r.spark,r.hex].join('|')]||null;dm.emissive.setRGB(...(dm.emissiveMap?[1,.97,.9]:[0,0,0]));dm.userData.gm.value=r.hex||HEXG.has(r.tip)?1:0;   /* 9 déc.: the glint glow only where there is a glint map; without it the whole decor layer turned white */
+    {const mt=r.tip==='or'&&!r.motif;dm.metalness=mt?1:0;dm.roughness=mt?.14:.32;dm.envMapIntensity=mt?1.5:r.hex||HEXG.has(r.tip)?.12:.6;dm.clearcoat=r.hex?0:.5}   /* hex: no pink room haze on the red flakes (the jelly's top coat already shines) */dm.needsUpdate=true}
   if(now){w.nm.color.copy(w.colT);w.band.copy(w.bandT)}
   if(w.atelier)applyTip(w);else if(w.tipMesh||r.ctip)ceTip(w,r.ctip)}
 /* 9 déc. (user): Atelier = base (finish + colour) and, with French, a tip that has its own finish and colour from the same palettes; size. Nothing else.
@@ -964,7 +970,7 @@ const AURORA=new Set(['#e6cdc6']);   /* 9 déc. (user photo, validated): natural
 const SPARK=new Set(['#c43a34','#3d1630']);   /* the two shimmer lacquers of the Simple tips */
 const HEXG=new Set(['#5c030e']);   /* 9 déc. (user photo): blood-red jelly full of chunky red hexagon glitter, a few dark flakes */
 const CETIP=[1,2,4,6,8,10].map(i=>NPAL.cateye[i]),CETIPS=new Set(CETIP);   /* 10 déc. (user): French tip colours = cat eye n° 2, 3, 5, 7, 9, 11 (they replace the simple lacquers) */
-const TIPCOLS=['#ffffff'].concat(CETIP);   /* French plain tip: white first, then the cat eye tips */
+const TIPCOLS=['#ffffff'].concat(CETIP,[...HEXG]);   /* French plain tip: white first, then the cat eye tips, then the Simple's red hexagon glitter (10 déc.) */
 /* cat eye: [base, light band] measured on the photos (black with a silver band, red with a bright red band…) */
 const CATE={'#15161a':['#15161a','#dfe4ec'],'#8a6a5a':['#7a5a4c','#f0c8a8'],'#2a1510':['#24120d','#c08458'],'#6a7078':['#5c626b','#e4ecf6'],
   '#6a0a0e':['#4e0507','#ff3a34'],'#6a0a0f':['#4e0507','#ff3a34'],'#9a6a72':['#8a5862','#ffd8c4'],'#b03a50':['#902a3e','#ffa4b4'],'#d9dde2':['#c9ced6','#ffffff'],'#e6c4b4':['#d9b2a2','#fff1e0'],'#7a5048':['#5e3e38','#f0bfa6']};
@@ -1604,7 +1610,7 @@ function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
       dec:['French',ATDEC.map(x=>x[1]),ATDEC.findIndex(x=>x[0]===w.dec),i=>setDec(w,ATDEC[i][0])],
       tfin:['Finition pointe',NFIN.map(x=>x[1]),NFIN.findIndex(x=>x[0]===(w.tfin||'gloss')),i=>setTipFin(w,NFIN[i][0])],
       tcol:['Couleur pointe',TIPPAL(w.tfin||'gloss').map((c,i)=>({sw:swCss(w.tfin||'gloss',c),lab:'Couleur pointe '+(i+1)})),w.tci||0,i=>setTipCol(w,i)],
-      ftc:['Couleur pointe',TIPCOLS.map((c,i)=>({sw:CETIPS.has(c)?swCss('cateye',c,1):c,lab:'Couleur de la pointe '+(i+1)})),w.tc||0,i=>{w.tc=i;nailLook(w,w.ci,false)}],
+      ftc:['Couleur pointe',TIPCOLS.map((c,i)=>({sw:CETIPS.has(c)?swCss('cateye',c,1):HEXG.has(c)?swCss('gloss',c):c,lab:'Couleur de la pointe '+(i+1)})),w.tc||0,i=>{w.tc=i;nailLook(w,w.ci,false)}],
       tip:['Pointe',NTIP.map(([c,n])=>({sw:TIPCSS[c],lab:'Pointe '+n.toLowerCase()})),w.ti||0,i=>setTip(w,i)],
       shape:['Forme',SHAPES.map(x=>x[1]),SHAPES.findIndex(x=>x[0]===w.shape),i=>{w.shape=SHAPES[i][0];fixLen(w);nailShape(w)}],
       artShape:['Forme',ARTSH.map(x=>x[1]),ARTSH.findIndex(x=>x[0]===(w.artShape||'amande')),i=>{w.artShape=ARTSH[i][0];artShow(w,w.sel)}],
