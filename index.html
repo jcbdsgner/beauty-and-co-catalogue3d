@@ -158,10 +158,13 @@ body.panel #navl #exit{position:fixed;top:calc(14px + env(safe-area-inset-top,0p
 #opts .seg button{height:44px;min-width:44px;padding:0 12px;border:0;border-radius:22px;background:none;color:#f3e7dc;font:600 15px/1 'Cabinet Grotesk',system-ui,sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #opts .seg button[aria-pressed=true]{background:#FDCFCA;color:#2a1d18}
 #opts .seg button.dotb{width:44px;min-width:44px;padding:0;display:grid;place-items:center}#opts .seg button.dotb i{display:block;width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.35);box-sizing:border-box}#opts .seg button.dotb[aria-pressed=true]{background:none}#opts .seg button.dotb[aria-pressed=true] i{outline:2px solid #FDCFCA;outline-offset:3px}
+#opts .pairrow{display:flex;gap:6px;justify-content:center;max-width:calc(100vw - 16px);pointer-events:none}#opts .pairrow .seg.pair{padding-left:12px}
+@media (max-width:380px){#opts .pairrow.pairrow{gap:4px}#opts .pairrow .seg.glass button{padding:0 5px;font-size:13px}}
 #opts .seg button{flex:none}#opts .seg.tabs{padding:4px;gap:2px}#opts .seg.tabs button{min-width:0;padding:0 14px}
 #opts .seg button:focus-visible{outline:2px solid #f3e7dc}
 @media (max-width:640px){#opts .seg{padding:2px 4px 2px 12px}
 #opts .seg.dense{padding:2px 3px 2px 10px;gap:0}#opts .seg.dense>span{font-size:13px}#opts .seg.dense button{min-width:34px;padding:0 4px;font-size:14px}   /* 7 déc.: the 8 hair lengths fit a 360 px phone */#opts .seg>span{font-size:14px;margin-right:2px}#opts .seg button{padding:0 8px;font-size:15px}
+#opts .pairrow{gap:6px}#opts .pairrow .seg{padding:2px;gap:0}#opts .pairrow .seg>span{display:none}#opts .pairrow .seg button{padding:0 7px;min-width:0;font-size:14px}   /* 10 déc.: Forme + Longueur on one line of a 360 px phone: no labels there (Amande / Carré… and Court / Mi-long… say it) */
 #opts .seg[aria-label=Pointe] button.dotb{width:36px;min-width:36px}#opts .seg[aria-label='Couleur pointe'] button.dotb{width:30px;min-width:30px}#opts .seg[aria-label='Couleur pointe'] button.dotb i{width:25px;height:25px}   /* 8 déc.: the 8 French tips fit a 390 px phone; 10 déc.: the 8 tip colours too (longer label, narrower dots) */}
 #t3{font:700 16px/1.3 'Cabinet Grotesk',system-ui,sans-serif;color:#FDCFCA;margin-top:4px;white-space:pre-line}
 #t3:empty{display:none}
@@ -1616,7 +1619,7 @@ function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
       artShape:['Forme',ARTSH.map(x=>x[1]),ARTSH.findIndex(x=>x[0]===(w.artShape||'amande')),i=>{w.artShape=ARTSH[i][0];artShow(w,w.sel)}],
       ffin:['Finition',['Aucune','Chrome','Cat eye'],w.ff||0,i=>{w.ff=i;nailLook(w,w.ci,false)}],
       fch:['Chrome',FRCHL.map((c,i)=>({sw:swCss('chrome',c),lab:'Chrome '+(i+1)})),w.fc||0,i=>{w.fc=i;nailLook(w,w.ci,false)}],
-      len:['Longueur',lensOf(w.shape).map(x=>x[1]),lensOf(w.shape).findIndex(x=>x[0]===w.len),i=>{w.len=lensOf(w.shape)[i][0];nailShape(w)}]};
+      len:['Longueur',lensOf(w.shape).map(x=>x[1]),lensOf(w.shape).findIndex(x=>x[0]===w.len),i=>{w.len=lensOf(w.shape)[i][0];nailShape(w)},'pair']};   /* 10 déc. (user): Forme and Longueur side by side, to save height */
     /* computer: every row in the left panel; phone: tabs, one row at a time, so the nail stays in view */
     const fr=w.dec==='french';
     if(!w.atelier)rows=w.f==='art'?[R.artShape]:w.f==='french'?[R.ffin].concat(w.ff===1?[R.fch]:[],[R.tip],NTIP[w.ti||0][0]==='blanc'?[R.ftc]:[],[R.shape,R.len]):[R.shape,R.len];   /* 8 déc.: the French plinth shows its tips (salon photos) */   /* the real nail arts have their own shape */   /* 7 déc.: a plinth nail: colour (swatch row) and size only */
@@ -1629,7 +1632,8 @@ function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
     if(lab){const sp=document.createElement('span');sp.textContent=lab;g.appendChild(sp)}
     ch.forEach((c,i)=>{const b=document.createElement('button');b.type='button';
       if(typeof c==='object'){b.className='dotb';b.setAttribute('aria-label',c.lab);const d=document.createElement('i');d.style.background=c.sw;b.appendChild(d)}else b.textContent=c;
-      b.setAttribute('aria-pressed',i===cur);b.onclick=()=>{lastInput=time;fn(i);ui()};g.appendChild(b)});el.appendChild(g)})}
+      b.setAttribute('aria-pressed',i===cur);b.onclick=()=>{lastInput=time;fn(i);ui()};g.appendChild(b)});
+      if(kind==='pair'&&!PANEL&&el.lastElementChild&&el.lastElementChild.getAttribute('aria-label')==='Forme'){const pr=document.createElement('div');pr.className='pairrow';const f=el.lastElementChild;el.replaceChild(pr,f);pr.append(f,g)}else el.appendChild(g)})}
 /* v27 breadcrumb in the title: Hall › Hair › Beccy Wave › Perruque bandeau, every level but the last can be touched */
 function crumbs(){const el=$('t1');el.innerHTML='';const w=state==='focus'?focus.w:null;if(!w||w.drink)return;
   /* 7 déc. (user): no more « you are here » pill (Hair › Coiffure…): the back and Sortir buttons say where you are.
