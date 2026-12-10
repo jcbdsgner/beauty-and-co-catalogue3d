@@ -1576,7 +1576,7 @@ function ui(){setPanel(PMQ.matches&&state==='focus'&&wantsPanel(focus.w),true);c
   let t3='';   /* v43: a drink shows no title nor price on screen: its card on the table already says both */
   if(state==='focus'&&isProduct(focus.w)&&!focus.w.hair){const w=focus.w,L=LENS(w.gm.k);t3=L[0]+'" à '+L[L.length-1]+'"'+(catOf(w.name)==='Wigs'?' · Confection en 24–48 h':'')}   /* 7 déc. (user): the lengths are information, not a choice: one line, no length row */   /* 7 déc. (user): no prices shown; PRICE / priceOf are kept */
   crumbs();$('t2').textContent=t2;$('t3').textContent=t3;$('tip').hidden=true;
-  const w=state==='focus'&&(focus.w.hair||(focus.w.f&&!focus.w.atelier))?focus.w:null,row=$('sw').firstElementChild;$('sw').hidden=!w;
+  const w=state==='focus'&&(focus.w.hair||(focus.w.f&&!focus.w.atelier&&focus.w.f!=='french'))?focus.w:null,row=$('sw').firstElementChild;   /* French: its bases live in the Base tab */$('sw').hidden=!w;
   if(w&&swFor!==w){swFor=w;row.innerHTML='';(w.hair?HAIR.map(h=>h[1]):w.c).forEach((col,i)=>{const hb=w.hair&&HAIR[i][2];const b=document.createElement('button'),dot=document.createElement('i');b.className='chip';b.type='button';
       dot.style.background=w.f==='art'?`center/cover no-repeat url(${col})`:w.f==='french'&&FRCE.has(col)?swCss('cateye',col,1):w.f==='french'&&FRCH.has(col)?swCss('chrome',col):w.f?swCss(w.fin,col):w.f==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:w.f==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:hb?`linear-gradient(to bottom,${hb} 30%,transparent 72%),repeating-linear-gradient(100deg,${hb} 0 1.5px,${col} 2.5px 3.5px,${hb} 4.5px 6px,${col} 7px 7.5px,${hb} 8.5px 10px),${hb}`:col;   /* 9 déc.: black, caramel reflections toward the ends */
       b.setAttribute('aria-label',w.hair?HAIR[i][0]:w.f==='art'?NART[i].n:'Couleur '+(i+1));b.appendChild(dot);b.onclick=()=>{lastInput=time;pickColor(w,i);w.picked=1;ui()};row.appendChild(b)})}
@@ -1605,7 +1605,7 @@ const SHAPES=[['amande','Amande'],['carre','Carré'],['arrondi','Arrondi']],   /
   SHLEN={amande:['mi','long']},lensOf=sh=>NLEN.filter(x=>!SHLEN[sh]||SHLEN[sh].includes(x[0])),
   fixLen=w=>{const ok=lensOf(w.shape);if(!ok.some(x=>x[0]===w.len))w.len=ok[ok.length>1&&w.len==='court'?0:ok.length-1][0]},OVER=[['','Aucune'],['chrome','Chrome'],['cateye','Cat eye'],['art','Nail art']];
 let optKey='';
-let optTab='base';
+let optTab='base',frTab='base';   /* 10 déc. (user): French plinth in three tabs, Base | Pointe | Taille */
 function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
   if(w&&w.f){
     const R={fin:['Finition',NFIN.map(x=>x[1]),NFIN.findIndex(x=>x[0]===w.fin),i=>setFin(w,NFIN[i][0])],
@@ -1617,12 +1617,14 @@ function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
       tip:['Pointe',NTIP.map(([c,n])=>({sw:TIPCSS[c],lab:'Pointe '+n.toLowerCase()})),w.ti||0,i=>setTip(w,i)],
       shape:['Forme',SHAPES.map(x=>x[1]),SHAPES.findIndex(x=>x[0]===w.shape),i=>{w.shape=SHAPES[i][0];fixLen(w);nailShape(w)}],
       artShape:['Forme',ARTSH.map(x=>x[1]),ARTSH.findIndex(x=>x[0]===(w.artShape||'amande')),i=>{w.artShape=ARTSH[i][0];artShow(w,w.sel)}],
+      fbase:['Base',FRPAL.map((c,i)=>({sw:swCss('gloss',c),lab:'Base '+(i+1)})),w.ci,i=>{setColor(w,i);w.picked=1}],
       ffin:['Finition',['Aucune','Chrome','Cat eye'],w.ff||0,i=>{w.ff=i;nailLook(w,w.ci,false)}],
       fch:['Chrome',FRCHL.map((c,i)=>({sw:swCss('chrome',c),lab:'Chrome '+(i+1)})),w.fc||0,i=>{w.fc=i;nailLook(w,w.ci,false)}],
       len:['Longueur',lensOf(w.shape).map(x=>x[1]),lensOf(w.shape).findIndex(x=>x[0]===w.len),i=>{w.len=lensOf(w.shape)[i][0];nailShape(w)},'pair']};   /* 10 déc. (user): Forme and Longueur side by side, to save height */
     /* computer: every row in the left panel; phone: tabs, one row at a time, so the nail stays in view */
     const fr=w.dec==='french';
-    if(!w.atelier)rows=w.f==='art'?[R.artShape]:w.f==='french'?[R.ffin].concat(w.ff===1?[R.fch]:[],[R.tip],NTIP[w.ti||0][0]==='blanc'?[R.ftc]:[],[R.shape,R.len]):[R.shape,R.len];   /* 8 déc.: the French plinth shows its tips (salon photos) */   /* the real nail arts have their own shape */   /* 7 déc.: a plinth nail: colour (swatch row) and size only */
+    if(!w.atelier)rows=w.f==='art'?[R.artShape]:w.f==='french'?(()=>{const TB=[['base','Base'],['pointe','Pointe'],['taille','Taille']];   /* 10 déc. (user, piste C): one group at a time, the tabs underneath */
+      return(frTab==='pointe'?[R.tip].concat(NTIP[w.ti||0][0]==='blanc'?[R.ftc]:[]):frTab==='taille'?[R.shape,R.len]:[R.fbase,R.ffin].concat(w.ff===1?[R.fch]:[])).concat([['',TB.map(t=>t[1]),TB.findIndex(t=>t[0]===frTab),i=>{frTab=TB[i][0]},'tabs']])})():[R.shape,R.len];   /* 8 déc.: the French plinth shows its tips (salon photos) */   /* the real nail arts have their own shape */   /* 7 déc.: a plinth nail: colour (swatch row) and size only */
     else if(PANEL)rows=[R.fin,R.col,R.dec].concat(fr?[R.tfin,R.tcol]:[],[R.shape,R.len]);
     else{const TB=[['base','Base'],['french','French'],['forme','Taille']];if(!TB.some(t=>t[0]===optTab))optTab='base';
       rows=(optTab==='forme'?[R.shape,R.len]:optTab==='french'?[R.dec].concat(fr?[R.tfin,R.tcol]:[]):[R.fin,R.col]).concat([['',TB.map(t=>t[1]),TB.findIndex(t=>t[0]===optTab),i=>{optTab=TB[i][0]},'tabs']])}}
