@@ -959,7 +959,7 @@ const NPAL={gloss:[FRENCH_BASE,'#b9958e','#c8121c','#9b0f1f','#c43a34','#5e0c17'
 /* 9 déc. (user: the photos are the authority): cat eye looks that come with a decor on the photo. 07 nude doré + white French, 08 rose pailleté + white French, 06 rubis + white bow */
 const CEDEC={'#9a6a72':{spark:1},'#6a0a0f':{motif:'noeudblanc'}};   /* 9 déc. (user): white tips belong to French; cat eye keeps the bow (06) and the glitter of 08 */
 /* French plinth: the simple bases + the two cat eye bases of photos 07 and 08; the plain tip takes any simple colour (white first) */
-const FRCE=new Set(['#e6c4b4','#9a6a72']),FRCH=new Set([NPAL.chrome[0],NPAL.chrome[NPAL.chrome.length-1]]),FRPAL=[FRENCH_BASE,'#b9958e',...FRCH];   /* 10 déc. (user): French bases = the two nudes, then the first and last chrome */
+const FRCE=new Set(['#e6c4b4','#9a6a72']),FRCHL=[NPAL.chrome[0],NPAL.chrome[NPAL.chrome.length-1]],FRCH=new Set(FRCHL),FRPAL=[FRENCH_BASE,'#b9958e'],FRFF=NPAL.cateye[8];   /* 10 déc. (user): French bases = the two nudes; a finish goes over them: Chrome (first or last chrome) or Cat eye (n° 9, nude doré) */
 const AURORA=new Set(['#e6cdc6']);   /* 9 déc. (user photo, validated): natural multicolour chrome, sheer milky nude, colours with the angle */
 const SPARK=new Set(['#c43a34','#3d1630']);   /* the two shimmer lacquers of the Simple tips */
 const HEXG=new Set(['#5c030e']);   /* 9 déc. (user photo): blood-red jelly full of chunky red hexagon glitter, a few dark flakes */
@@ -981,13 +981,14 @@ const NSTART={simple:['gloss',2,''],chrome:['chrome',0,''],cateye:['cateye',0,''
 function nailInit(w){const st=NSTART[w.f];w.fin=st[0];w.ci=st[1];w.dec=st[2];w.ti=0;w.tc=0;w.c=w.f==='french'?FRPAL:NPAL[w.fin];w.sel=w.ci}
 function poseRecipe(w,i){if(i!=null&&i>=0){w.ci=i;w.sel=i}const fr=w.f==='french',col=(fr?FRPAL:NPAL[w.fin])[w.ci],d=w.dec,tipOf=()=>NTIP[w.ti||0][0]==='blanc'&&fr?TIPCOLS[w.tc||0]:NTIP[w.ti||0][0],tipR=()=>{const t=tipOf();return CETIPS.has(t)?{ctip:t}:{tip:t}};
   if(fr&&FRCE.has(col))return{fx:'cateye',col,...CEDEC[col]||{},...tipR()};   /* photos 07 / 08: cat eye base under the French tip */
-  if(fr&&FRCH.has(col))return{fx:AURORA.has(col)?'aurora':'chrome',col,...tipR()};   /* 10 déc.: chrome base under the French tip */
+  if(fr&&w.ff===1){const c=FRCHL[w.fc||0];return{fx:AURORA.has(c)?'aurora':'chrome',col:c,...tipR()}}   /* 10 déc. (user): « Finition Chrome » = the first or the last chrome */
+  if(fr&&w.ff===2)return{fx:'cateye',col:FRFF,...tipR()};   /* « Finition Cat eye » = the nude doré cat eye (n° 9 of the Cat eye plinth) */   /* 10 déc.: chrome base under the French tip */
   const sp=w.fin==='gloss'&&SPARK.has(col),hx=w.fin==='gloss'&&HEXG.has(col);
   return{fx:w.fin==='gloss'?(hx&&!d?'jelly':d||sp||hx?'gloss':'simple'):w.fin==='chrome'&&AURORA.has(col)?'aurora':w.fin,col,...(sp?{spark:1}:{}),...(hx?{hex:1}:{}),...(d==='french'?(w.atelier?{}:tipR()):d?{motif:d}:{}),...(w.fin==='cateye'&&!d&&CEDEC[col]?CEDEC[col]:{})}}
 function setTip(w,i){if(w.ti===i)return;w.ti=i;nailLook(w,w.ci,false)}
 function setFin(w,f){if(w.fin===f)return;w.fin=f;w.c=NPAL[f];w.ci=0;w.sel=0;nailLook(w,w.ci,false)}
 function setDec(w,d){if(w.dec===d)return;w.dec=d;nailLook(w,w.ci,false)}
-const nailDesc=w=>w.atelier?NFIN.find(x=>x[0]===w.fin)[1]+(w.dec==='french'?' · French '+NFIN.find(x=>x[0]===(w.tfin||'gloss'))[1].toLowerCase():''):NFIN.find(x=>x[0]===w.fin)[1]+(w.dec?' · '+NDEC.find(x=>x[0]===w.dec)[1]+(w.dec==='french'&&w.ti?' '+NTIP[w.ti][1].toLowerCase():''):'');
+const nailDesc=w=>w.atelier?NFIN.find(x=>x[0]===w.fin)[1]+(w.dec==='french'?' · French '+NFIN.find(x=>x[0]===(w.tfin||'gloss'))[1].toLowerCase():''):(w.f==='french'?['Simple','Chrome','Cat eye'][w.ff||0]:NFIN.find(x=>x[0]===w.fin)[1])+(w.dec?' · '+NDEC.find(x=>x[0]===w.dec)[1]+(w.dec==='french'&&w.ti?' '+NTIP[w.ti][1].toLowerCase():''):'');
 const swCss=(fin,col,raw)=>fin==='cateye'&&!raw&&CEDEC[col]&&CEDEC[col].motif?'radial-gradient(circle at 50% 50%,#fbf8f4 0 14%,transparent 16%),'+swCss(fin,col,1):fin==='chrome'&&AURORA.has(col)?`linear-gradient(135deg,#f3dcd6 10%,#e9b7d0 30%,#b9b4f2 45%,#f4e2b8 62%,#e6cdc6 80%)`:fin==='chrome'?`linear-gradient(135deg,${mixc(col,'#000000',.3)},${mixc(col,'#ffffff',.8)} 45%,${col} 70%)`:fin==='cateye'?`linear-gradient(135deg,${mixc(col,'#000000',.55)} 35%,${mixc(col,'#ffd9a0',.6)} 50%,${mixc(col,'#000000',.55)} 65%)`:HEXG.has(col)?`radial-gradient(circle at 30% 32%,#ff1a12 0 13%,transparent 15%),radial-gradient(circle at 68% 60%,#ff2a1c 0 10%,transparent 12%),radial-gradient(circle at 40% 76%,#e8141a 0 7%,transparent 9%),${col}`:col;
 function nailLook(w,i,now){applyRecipe(w,poseRecipe(w,i),now)}
 /* a single 3D nail (no plinth), e.g. for a shop window: makeNail('cateye','#8e0f1f') returns a Mesh, about 23 cm tall once scaled 1.35 */
@@ -1607,10 +1608,12 @@ function opts(){const el=$('opts'),w=state==='focus'?focus.w:null;let rows=[];
       tip:['Pointe',NTIP.map(([c,n])=>({sw:TIPCSS[c],lab:'Pointe '+n.toLowerCase()})),w.ti||0,i=>setTip(w,i)],
       shape:['Forme',SHAPES.map(x=>x[1]),SHAPES.findIndex(x=>x[0]===w.shape),i=>{w.shape=SHAPES[i][0];fixLen(w);nailShape(w)}],
       artShape:['Forme',ARTSH.map(x=>x[1]),ARTSH.findIndex(x=>x[0]===(w.artShape||'amande')),i=>{w.artShape=ARTSH[i][0];artShow(w,w.sel)}],
+      ffin:['Finition',['Aucune','Chrome','Cat eye'],w.ff||0,i=>{w.ff=i;nailLook(w,w.ci,false)}],
+      fch:['Chrome',FRCHL.map((c,i)=>({sw:swCss('chrome',c),lab:'Chrome '+(i+1)})),w.fc||0,i=>{w.fc=i;nailLook(w,w.ci,false)}],
       len:['Longueur',lensOf(w.shape).map(x=>x[1]),lensOf(w.shape).findIndex(x=>x[0]===w.len),i=>{w.len=lensOf(w.shape)[i][0];nailShape(w)}]};
     /* computer: every row in the left panel; phone: tabs, one row at a time, so the nail stays in view */
     const fr=w.dec==='french';
-    if(!w.atelier)rows=w.f==='art'?[R.artShape]:w.f==='french'?[R.tip].concat(NTIP[w.ti||0][0]==='blanc'?[R.ftc]:[],[R.shape,R.len]):[R.shape,R.len];   /* 8 déc.: the French plinth shows its tips (salon photos) */   /* the real nail arts have their own shape */   /* 7 déc.: a plinth nail: colour (swatch row) and size only */
+    if(!w.atelier)rows=w.f==='art'?[R.artShape]:w.f==='french'?[R.ffin].concat(w.ff===1?[R.fch]:[],[R.tip],NTIP[w.ti||0][0]==='blanc'?[R.ftc]:[],[R.shape,R.len]):[R.shape,R.len];   /* 8 déc.: the French plinth shows its tips (salon photos) */   /* the real nail arts have their own shape */   /* 7 déc.: a plinth nail: colour (swatch row) and size only */
     else if(PANEL)rows=[R.fin,R.col,R.dec].concat(fr?[R.tfin,R.tcol]:[],[R.shape,R.len]);
     else{const TB=[['base','Base'],['french','French'],['forme','Taille']];if(!TB.some(t=>t[0]===optTab))optTab='base';
       rows=(optTab==='forme'?[R.shape,R.len]:optTab==='french'?[R.dec].concat(fr?[R.tfin,R.tcol]:[]):[R.fin,R.col]).concat([['',TB.map(t=>t[1]),TB.findIndex(t=>t[0]===optTab),i=>{optTab=TB[i][0]},'tabs']])}}
